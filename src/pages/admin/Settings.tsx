@@ -9,6 +9,7 @@ import { useSiteData } from "@/providers/site-data-provider";
 import { api } from "@/lib/api";
 import type { SiteSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { UsedInContract } from "@/components/admin/contract-preview";
 
 const pin = L.divIcon({
   className: "",
@@ -103,7 +104,9 @@ export function AdminSettings() {
       <AdminCard className="flex flex-col gap-4 p-6">
         <AdminH2>Coordonnées affichées sur le site</AdminH2>
         <div className="flex flex-col gap-1.5">
-          <AdminLabel htmlFor="s-phone">Téléphone</AdminLabel>
+          <AdminLabel htmlFor="s-phone">
+            Téléphone <UsedInContract />
+          </AdminLabel>
           <input
             id="s-phone"
             value={form.phone}
@@ -112,7 +115,9 @@ export function AdminSettings() {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <AdminLabel htmlFor="s-address">Adresse (rue, code postal + ville)</AdminLabel>
+          <AdminLabel htmlFor="s-address">
+            Adresse (rue, code postal + ville) <UsedInContract />
+          </AdminLabel>
           <input
             id="s-address"
             value={form.address}

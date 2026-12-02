@@ -85,6 +85,36 @@ export interface SiteData {
   pricing: Pricing;
   banner: SiteEvent | null;
   settings: SiteSettings;
+  /** Conditions of the rental contract shown on the public pages (admin › Contrat). */
+  contract: PublicContract;
+}
+
+export interface PublicContract {
+  depositPercent: number;
+  balanceDays: number;
+  securityDeposit: number;
+  checkIn: number;
+  capacity: number;
+}
+
+/** Admin › Contrat — see server/src/contract.js and shared/contract.json. */
+export interface ContractSettings {
+  owner: { civility: string; name: string; email: string; siret: string; payableTo: string; signCity: string };
+  classement: { number: string; date: string; stars: number; capacity: number };
+  terms: {
+    depositPercent: number;
+    balanceDays: number;
+    securityDeposit: number;
+    securityDepositMethod: string;
+    checkIn: number;
+    checkOut: number;
+    cancellationDays: number;
+    reminderDays: number;
+    depositReturnDays: number;
+    paymentMethods: string;
+  };
+  texts: { intro: string; lodging: string; rentIncludes: string };
+  articles: { title: string; text: string }[];
 }
 
 export type RequestStatus = "nouvelle" | "repondue" | "confirmee" | "refusee";

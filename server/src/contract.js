@@ -1,12 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   AlignmentType,
   BorderStyle,
   Document,
   Footer,
-  ImageRun,
   Packer,
   PageNumber,
   Paragraph,
@@ -26,18 +22,123 @@ import {
  * il dépend de la saison, que le site ne sait pas déduire des dates.
  */
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const signature = fs.readFileSync(path.join(here, "assets/signature.png"));
+/** Hour as written in a French contract: 16 → "16 h". */
+const hour = (h) => `${h} h`;
+const isoToFr = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join("/") : "");
 
-export const OWNER = {
-  name: "Maryline COURTEILLE",
-  address: "2, rue la Champagne – 50190 MILLIÈRES",
-  phone: "+33 (0)6 65 15 62 71",
-  email: "maryline.courteille@gmail.com",
-  siret: "500 707 336 00011",
-  classement: "05001050-32822-0196",
-  classementDate: "26/04/2022",
+/** Values that the texts of the contract can use as {{variable}}. */
+export function contractVars(settings, pricing) {
+  const t = settings.terms;
+  const cleaning = pricing.extras.find((x) => x.id === "menage")?.price ?? 0;
+  return {
+    acompte: `${t.depositPercent} %`,
+    solde_jours: String(t.balanceDays),
+    caution: price(t.securityDeposit),
+    mode_caution: t.securityDepositMethod,
+    arrivee: hour(t.checkIn),
+    depart: hour(t.checkOut),
+    annulation_jours: String(t.cancellationDays),
+    relance_jours: String(t.reminderDays),
+    restitution_jours: String(t.depositReturnDays),
+    menage: price(cleaning),
+    capacite: String(settings.classement.capacity),
+    beneficiaire: settings.owner.payableTo,
+    proprietaire: settings.owner.name,
+  };
+}
+
+/** Replaces {{variable}}; unknown ones stay visible so a typo shows in the preview. */
+export const fillVars = (text, vars) => String(text ?? "").replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => vars[k] ?? m);
+
+/** Variables offered in the admin screen, with their meaning. */
+export const CONTRACT_VARIABLES = {
+  acompte: "Acompte en % (ex. 30 %)",
+  solde_jours: "Délai du solde, en jours avant l'arrivée",
+  caution: "Montant du dépôt de garantie",
+  mode_caution: "Mode de versement du dépôt de garantie",
+  arrivee: "Heure d'arrivée",
+  depart: "Heure de départ",
+  annulation_jours: "Délai d'annulation, en jours",
+  relance_jours: "Délai laissé après une relance du solde, en jours",
+  restitution_jours: "Délai de restitution du dépôt, en jours",
+  menage: "Prix du forfait ménage (page Tarifs)",
+  capacite: "Capacité du classement",
+  beneficiaire: "Ordre des chèques",
+  proprietaire: "Nom du propriétaire",
 };
+
+const cleanText = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : null);
+const cleanInt = (v, min, max) => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null;
+};
+const cleanMoney = (v) => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(String(v).replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null;
+};
+
+/**
+ * Contract settings field by field over the defaults: a missing or invalid value keeps the default,
+ * so stored settings stay complete when new fields are added.
+ */
+export function normalizeContract(input, defaults) {
+  const i = input ?? {};
+  const keep = (group, key, value) => value ?? defaults[group][key];
+  const str = (group, key, max) => keep(group, key, cleanText(i[group]?.[key], max));
+  const int = (group, key, min, max) => keep(group, key, cleanInt(i[group]?.[key], min, max));
+  const date = i.classement?.date;
+  const articles = Array.isArray(i.articles)
+    ? i.articles
+        .map((a) => ({ title: cleanText(a?.title, 120) ?? "", text: cleanText(a?.text, 3000) ?? "" }))
+        .filter((a) => a.title || a.text)
+        .slice(0, 25)
+    : null;
+  return {
+    owner: {
+      civility: str("owner", "civility", 30),
+      name: str("owner", "name", 120),
+      email: str("owner", "email", 200),
+      siret: str("owner", "siret", 40),
+      payableTo: str("owner", "payableTo", 120),
+      signCity: str("owner", "signCity", 80),
+    },
+    classement: {
+      number: str("classement", "number", 60),
+      date: date === "" || /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? date : defaults.classement.date,
+      stars: int("classement", "stars", 1, 5),
+      capacity: int("classement", "capacity", 1, 50),
+    },
+    terms: {
+      depositPercent: int("terms", "depositPercent", 0, 100),
+      balanceDays: int("terms", "balanceDays", 0, 365),
+      securityDeposit: keep("terms", "securityDeposit", cleanMoney(i.terms?.securityDeposit)),
+      securityDepositMethod: str("terms", "securityDepositMethod", 80),
+      checkIn: int("terms", "checkIn", 0, 23),
+      checkOut: int("terms", "checkOut", 0, 23),
+      cancellationDays: int("terms", "cancellationDays", 0, 365),
+      reminderDays: int("terms", "reminderDays", 0, 90),
+      depositReturnDays: int("terms", "depositReturnDays", 0, 90),
+      paymentMethods: str("terms", "paymentMethods", 400),
+    },
+    texts: {
+      intro: str("texts", "intro", 1500),
+      lodging: str("texts", "lodging", 500),
+      rentIncludes: str("texts", "rentIncludes", 800),
+    },
+    articles: articles?.length ? articles : defaults.articles,
+  };
+}
+
+/** What the public pages need (booking steps on the Contact page). */
+export const publicContract = (cs) => ({
+  depositPercent: cs.terms.depositPercent,
+  balanceDays: cs.terms.balanceDays,
+  securityDeposit: cs.terms.securityDeposit,
+  checkIn: cs.terms.checkIn,
+  capacity: cs.classement.capacity,
+});
 
 /** Options proposed in the contact form, mapped to the extras of the pricing. */
 export const CONTRACT_OPTIONS = ["draps", "serviettes", "spa", "chauffage", "borne", "cheval"];
@@ -100,7 +201,7 @@ function cell(runs, width, o = {}) {
 }
 
 /** Rows of part B, computed from the live pricing and the request (or left blank). */
-function arrivalLines(pricing, q) {
+function arrivalLines(pricing, q, capacity) {
   const extra = (id) => pricing.extras.find((x) => x.id === id);
   const fr = (x) => x?.label?.fr ?? "";
   const nights = q?.nights ?? null;
@@ -127,9 +228,9 @@ function arrivalLines(pricing, q) {
   );
 
   const sup = extra("personne-sup")?.price ?? 15;
-  const beyond = q ? Math.max(0, people - 12) : null;
+  const beyond = q ? Math.max(0, people - capacity) : null;
   add(
-    [b("Supplément au-delà de 12 personnes")],
+    [b(`Supplément au-delà de ${capacity} personnes`)],
     `${price(sup)} / pers. / nuit`,
     q ? (beyond ? `${beyond} p. × ${nights} n.` : "—") : "___ p. × ___ n.",
     q ? (beyond ? beyond * sup * nights : "—") : BLANK,
@@ -148,12 +249,16 @@ function arrivalLines(pricing, q) {
   perPerson("draps", "location de draps");
   perPerson("serviettes", "linge de toilette", " (drap de bain, serviette, gant)");
 
+  const spaPrices = ["spa", "spa-3-nuits", "spa-semaine", "spa-2-semaines"]
+    .map((id) => extra(id)?.price)
+    .filter((n) => typeof n === "number");
+  const spaRange = () => (spaPrices.length ? `de ${price(Math.min(...spaPrices))} à ${price(Math.max(...spaPrices))}` : "selon la durée");
   // Spa and heating: the variant follows the length of the stay.
   const spaId = nights === null ? null : nights <= 2 ? "spa" : nights <= 4 ? "spa-3-nuits" : nights <= 7 ? "spa-semaine" : "spa-2-semaines";
   const spa = spaId && extra(spaId);
   add(
     [r("Option "), b("spa extérieur (jacuzzi)"), r(spa ? ` – ${fr(spa).replace(/^Spa\s*·\s*/i, "")}` : "")],
-    spa ? price(spa.price) : "selon la durée",
+    spa ? price(spa.price) : spaRange(),
     box("spa"),
     q ? (chosen("spa") && spa ? spa.price : "—") : BLANK,
   );
@@ -192,7 +297,7 @@ function arrivalLines(pricing, q) {
   return { lines, total: q ? `${euro(total)}${variable ? " +" : ""}` : BLANK };
 }
 
-function signatures() {
+function signatures(owner) {
   const half = W / 2;
   const col = (who, children) =>
     new TableCell({
@@ -211,11 +316,9 @@ function signatures() {
       new TableRow({
         children: [
           col("LE PROPRIÉTAIRE", [
-            p([r(`${OWNER.name} – fait à Millières, le ${DATE_BLANK}`)]),
-            new Paragraph({
-              spacing: { after: 0 },
-              children: [new ImageRun({ type: "png", data: signature, transformation: { width: 118, height: 33 } })],
-            }),
+            p([r(`${owner.name} – fait à ${owner.signCity}, le ${DATE_BLANK}`)]),
+            p([r("Signature :", { size: SZS, italics: true, color: GREY })]),
+            new Paragraph({ spacing: { after: 160 }, children: [] }),
           ]),
           col("LE LOCATAIRE", [
             p([r("Nom : ……………………… fait à ……………… le __ / __ / 20__")]),
@@ -241,7 +344,11 @@ function art(n, title, text) {
  * @param {object|null} request  booking request of the site, or null for the blank contract
  * @returns {Promise<Buffer>} the .docx file
  */
-export async function buildContract(pricing, request = null) {
+export async function buildContract({ pricing, settings: cs, site, request = null }) {
+  const vars = contractVars(cs, pricing);
+  const fill = (t) => fillVars(t, vars);
+  const stars = "★".repeat(cs.classement.stars);
+  const classementDate = isoToFr(cs.classement.date);
   const q =
     request && request.arrival && request.departure
       ? {
@@ -252,7 +359,6 @@ export async function buildContract(pricing, request = null) {
           options: Array.isArray(request.options) ? request.options : [],
         }
       : null;
-  const menage = pricing.extras.find((x) => x.id === "menage")?.price ?? 0;
   const dots = "…………………………………………………………";
   const v = (value, blank = dots) => (value ? r(value) : r(blank));
 
@@ -286,11 +392,11 @@ export async function buildContract(pricing, request = null) {
       new TableRow({
         children: [
           partyCol("LE PROPRIÉTAIRE", CREAM, [
-            ["Nom", r(`Madame ${OWNER.name}`)],
-            ["Adresse", r(OWNER.address)],
-            ["Téléphone", r(OWNER.phone)],
-            ["E-mail", r(OWNER.email)],
-            ["SIRET", r(OWNER.siret)],
+            ["Nom", r(`${cs.owner.civility} ${cs.owner.name}`.trim())],
+            ["Adresse", r(site.address)],
+            ["Téléphone", r(site.phone)],
+            ["E-mail", r(cs.owner.email)],
+            ...(cs.owner.siret ? [["SIRET", r(cs.owner.siret)]] : []),
           ]),
           partyCol("LE LOCATAIRE", null, [
             ["Nom, prénom", v(request?.name)],
@@ -309,16 +415,16 @@ export async function buildContract(pricing, request = null) {
       [
         b("Logement : "),
         r(
-          `gîte rural « Manoir de la Champagne », 2, rue la Champagne, 50190 Millières, meublé de tourisme classé 3 étoiles (12 personnes) depuis le ${OWNER.classementDate}. Animaux non admis. Chèques-Vacances ANCV acceptés.`,
+          `gîte rural « Manoir de la Champagne », ${site.address}, meublé de tourisme classé ${cs.classement.stars} étoile${cs.classement.stars > 1 ? "s" : ""} (${cs.classement.capacity} personnes)${classementDate ? ` depuis le ${classementDate}` : ""}. ${fill(cs.texts.lodging)}`.trim(),
         ),
       ],
       { alignment: AlignmentType.JUSTIFIED },
     ),
     p([
       b("Arrivée : "),
-      r(`${q ? frDate(request.arrival) : `le ${DATE_BLANK}`} à partir de 16 h    ·    `),
+      r(`${q ? frDate(request.arrival) : `le ${DATE_BLANK}`} à partir de ${vars.arrivee}    ·    `),
       b("Départ : "),
-      r(`${q ? frDate(request.departure) : `le ${DATE_BLANK}`} au plus tard à 10 h    ·    `),
+      r(`${q ? frDate(request.departure) : `le ${DATE_BLANK}`} au plus tard à ${vars.depart}    ·    `),
       b(`${q ? q.nights : "____"} nuit${q?.nights === 1 ? "" : "s"}`),
     ]),
     p([
@@ -354,7 +460,7 @@ export async function buildContract(pricing, request = null) {
         cell([o.bold ? b(amount) : r(amount)], C[3], { ...o, align: AlignmentType.RIGHT }),
       ],
     });
-  const arrival = arrivalLines(pricing, q);
+  const arrival = arrivalLines(pricing, q, cs.classement.capacity);
   const tarifs = new Table({
     width: { size: W, type: WidthType.DXA },
     columnWidths: C,
@@ -376,10 +482,16 @@ export async function buildContract(pricing, request = null) {
         BLANK,
         { bold: true },
       ),
-      line([r("   ↳ "), b("Acompte de 30 % du loyer", { color: TERRA }), r(" – à la réservation")], "30 % du loyer", "—", BLANK, {
-        fill: CREAM,
-        bold: true,
-      }),
+      line(
+        [r("   ↳ "), b(`Acompte de ${vars.acompte} du loyer`, { color: TERRA }), r(" – à la réservation")],
+        `${vars.acompte} du loyer`,
+        "—",
+        BLANK,
+        {
+          fill: CREAM,
+          bold: true,
+        },
+      ),
       line([r("   ↳ "), b("Solde du loyer"), r(` – avant le ${DATE_BLANK}`)], "loyer − acompte", "—", BLANK, { fill: CREAM, bold: true }),
       band("B.  FORFAITS, OPTIONS ET TAXE", "réglés sur place, à l'arrivée au gîte"),
       ...arrival.lines.map((l) => line(l.label, l.tarif, l.qty, l.amount)),
@@ -394,12 +506,9 @@ export async function buildContract(pricing, request = null) {
   });
   const tarifNotes = p(
     [
-      r(
-        "Le loyer comprend la mise à disposition du gîte et du jardin, l'eau et l'électricité pour un usage domestique normal ; il ne comprend ni la recharge d'un véhicule électrique ni le lavage des véhicules. ",
-        { size: SZS },
-      ),
-      b("Dépôt de garantie : 350 € en espèces", { size: SZS }),
-      r(", remis à l'arrivée et restitué selon l'article 6 ; il ne fait pas partie du prix du séjour.", { size: SZS }),
+      r(`${fill(cs.texts.rentIncludes)} `, { size: SZS }),
+      b(`Dépôt de garantie : ${vars.caution} ${vars.mode_caution}`.trim(), { size: SZS }),
+      r(", remis à l'arrivée et restitué selon les conditions générales ; il ne fait pas partie du prix du séjour.", { size: SZS }),
     ],
     { spacing: { before: 60, after: 40, line: 240 }, alignment: AlignmentType.JUSTIFIED },
   );
@@ -410,81 +519,13 @@ export async function buildContract(pricing, request = null) {
       b(DATE_BLANK),
       r(". Pour réserver, retournez avant cette date un exemplaire signé sur les 2 pages (courrier ou scan par e-mail) et l'acompte de "),
       b(BLANK),
-      r(
-        " par virement, chèque bancaire à l'ordre de Maryline COURTEILLE, carte bancaire ou Chèques-Vacances. Passé cette date, la proposition est caduque.",
-      ),
+      r(` ${fill(cs.terms.paymentMethods)}. Passé cette date, la proposition est caduque.`),
     ],
     { alignment: AlignmentType.JUSTIFIED },
   );
 
   // ---------- Conditions générales ----------
-  const cg = [
-    art(
-      1,
-      "Réservation",
-      "La réservation devient ferme dès que le propriétaire a reçu, avant la date limite indiquée, un exemplaire signé du contrat et l'acompte de 30 % du loyer de l'hébergement. Le locataire conserve le second exemplaire. Le contrat est personnel : le locataire ne peut ni le céder ni sous-louer le gîte, même en partie, sans l'accord écrit du propriétaire, sous peine de résiliation immédiate à ses torts, le prix du séjour restant acquis au propriétaire.",
-    ),
-    art(
-      2,
-      "Paiement",
-      "L'acompte (30 % du loyer) est versé à la réservation ; le solde du loyer est réglé au plus tard 1 mois avant l'arrivée. Le forfait ménage, la taxe de séjour, le supplément éventuel au-delà de 12 personnes et les options choisies sont réglés sur place, à l'arrivée. Pour une réservation faite moins d'un mois avant l'arrivée, la totalité du loyer est réglée à la réservation. Si le solde n'est pas réglé à l'échéance, le propriétaire peut, après relance restée sans effet pendant 8 jours, considérer la réservation comme annulée par le locataire (article 3).",
-    ),
-    art(
-      3,
-      "Annulation par le locataire",
-      "Toute annulation est notifiée au propriétaire par lettre recommandée ou par e-mail avec accusé de réception. Annulation plus de 30 jours avant l'arrivée : l'acompte reste acquis au propriétaire. Annulation 30 jours ou moins avant l'arrivée : la totalité du loyer de l'hébergement reste due. Si le locataire ne se présente pas dans les 24 h suivant la date d'arrivée sans avoir prévenu, le contrat est résilié, les sommes versées restent acquises et le propriétaire peut relouer le gîte. Un séjour écourté ne donne lieu à aucun remboursement. En cas d'interdiction officielle de se déplacer ou de recevoir du public (confinement, fermeture administrative) couvrant les dates du séjour, les sommes versées sont remboursées. Le locataire est invité à souscrire une assurance annulation.",
-    ),
-    art(
-      4,
-      "Annulation par le propriétaire",
-      "Si le propriétaire annule la location, il rembourse immédiatement au locataire l'intégralité des sommes versées.",
-    ),
-    art(
-      5,
-      "Arrivée et départ",
-      "L'arrivée a lieu à partir de 16 h et le départ au plus tard à 10 h, sauf accord préalable. Le locataire prévient le propriétaire en cas d'arrivée tardive. La location est conclue pour une durée déterminée : le locataire ne peut se prévaloir d'aucun droit au maintien dans les lieux à l'issue du séjour.",
-    ),
-    art(
-      6,
-      "Dépôt de garantie",
-      "Un dépôt de garantie de 350 € en espèces est remis à l'arrivée. Il ne constitue pas un paiement du loyer ou des options. Il est restitué après l'état des lieux de sortie, déduction faite, sur justificatifs, des frais de remise en état, de ménage supplémentaire, ou de remplacement des objets cassés ou manquants. En cas de départ en dehors des heures prévues empêchant l'état des lieux, il est renvoyé dans un délai maximal de 15 jours. Si les dommages dépassent ce montant, le locataire s'engage à régler la différence.",
-    ),
-    art(
-      7,
-      "État des lieux, inventaire et ménage",
-      `Un état des lieux et un inventaire sont établis contradictoirement à l'arrivée et au départ. Le locataire entretient le gîte pendant le séjour et le rend rangé, vaisselle propre et rangée, poubelles vidées. Le forfait ménage de ${price(menage)} couvre le nettoyage de fin de séjour ; il ne couvre pas une remise en état due à un usage anormal.`,
-    ),
-    art(
-      8,
-      "Occupation et usage des lieux",
-      "Le locataire s'engage à : ne pas dépasser le nombre d'occupants indiqué au contrat sans l'accord du propriétaire ; user paisiblement des lieux et respecter le voisinage ; ne pas introduire d'animaux (à défaut, l'accès peut être refusé et la rupture du contrat est alors imputable au locataire) ; libérer les lieux à la date et à l'heure prévues.",
-    ),
-    art(
-      9,
-      "Spa et équipements",
-      "Le spa extérieur (jacuzzi) et les équipements extérieurs sont utilisés sous la responsabilité du locataire, dans le respect des consignes affichées ; les enfants doivent toujours y être accompagnés et surveillés par un adulte.",
-    ),
-    art(
-      10,
-      "Assurance",
-      "Le locataire est responsable des dommages causés par lui-même ou par les personnes qui l'accompagnent. Il doit être couvert par une assurance responsabilité civile « villégiature » (souvent incluse dans l'assurance habitation) et pouvoir le justifier sur demande.",
-    ),
-    art(
-      11,
-      "Taxe de séjour",
-      "La taxe de séjour, fixée par la Communauté de communes, est due par chaque personne de plus de 18 ans et par nuit. Elle est réglée au propriétaire, qui la reverse à la collectivité.",
-    ),
-    art(
-      12,
-      "Données personnelles",
-      "Les informations du locataire servent uniquement à la gestion de la réservation et aux obligations légales du propriétaire ; elles ne sont jamais transmises à des tiers à des fins commerciales. Le locataire peut y accéder ou les faire rectifier sur simple demande.",
-    ),
-    art(
-      13,
-      "Litiges",
-      "En cas de désaccord, les parties recherchent d'abord une solution amiable, au besoin avec l'aide des services de Label Manche. À défaut d'accord, le tribunal compétent peut être saisi.",
-    ),
-  ];
+  const cg = cs.articles.map((a, n) => art(n + 1, fill(a.title), fill(a.text)));
 
   const small = (text) => r(text, { size: 14, color: GREY });
   const footer = new Footer({
@@ -493,7 +534,15 @@ export async function buildContract(pricing, request = null) {
         border: { top: { style: BorderStyle.SINGLE, size: 4, color: LINE, space: 4 } },
         tabStops: [{ type: TabStopType.RIGHT, position: W }],
         children: [
-          small(`Manoir de la Champagne · SIRET ${OWNER.siret} · Meublé de tourisme ★★★ n° ${OWNER.classement}`),
+          small(
+            [
+              "Manoir de la Champagne",
+              cs.owner.siret && `SIRET ${cs.owner.siret}`,
+              cs.classement.number && `Meublé de tourisme ${stars} n° ${cs.classement.number}`,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ),
           small("\tParaphes : ______ / ______     Page "),
           new TextRun({ children: [PageNumber.CURRENT], font: BODY, size: 14, color: GREY }),
           small(" / "),
@@ -523,7 +572,7 @@ export async function buildContract(pricing, request = null) {
             alignment: AlignmentType.CENTER,
             spacing: { after: 20 },
             children: [
-              r("Gîte rural  ·  Meublé de tourisme classé ★★★  ·  12 personnes  ·  Millières (Manche)", {
+              r(`Gîte rural  ·  Meublé de tourisme classé ${stars}  ·  ${cs.classement.capacity} personnes  ·  Millières (Manche)`, {
                 color: GREY,
                 size: 18,
                 characterSpacing: 10,
@@ -537,15 +586,7 @@ export async function buildContract(pricing, request = null) {
               new TextRun({ text: "CONTRAT DE LOCATION SAISONNIÈRE", font: HEAD, size: 26, bold: true, color: INK, characterSpacing: 40 }),
             ],
           }),
-          p(
-            [
-              r(
-                "Madame, Monsieur, j'ai le plaisir de vous adresser ce contrat de location saisonnière de 2 pages et l'état descriptif du logement. Si cette proposition vous convient, merci de me retourner un exemplaire daté et signé sur les 2 pages, précédé de la mention manuscrite « Lu et approuvé », accompagné de l'acompte de 30 % du montant de l'hébergement.",
-                { italics: true },
-              ),
-            ],
-            { alignment: AlignmentType.JUSTIFIED },
-          ),
+          p([r(fill(cs.texts.intro), { italics: true })], { alignment: AlignmentType.JUSTIFIED }),
           section("1", "Les parties"),
           parties,
           section("2", "Le logement, les dates et les occupants"),
@@ -555,7 +596,7 @@ export async function buildContract(pricing, request = null) {
           tarifNotes,
           section("4", "Validation de la réservation"),
           validation,
-          signatures(),
+          signatures(cs.owner),
           section("5", "Conditions générales de location", true),
           ...cg,
           section("6", "Acceptation"),
@@ -564,7 +605,7 @@ export async function buildContract(pricing, request = null) {
               "Fait en deux exemplaires. Les parties déclarent avoir pris connaissance des 2 pages du présent contrat et de l'état descriptif du logement, et en accepter toutes les clauses.",
             ),
           ]),
-          signatures(),
+          signatures(cs.owner),
         ],
       },
     ],

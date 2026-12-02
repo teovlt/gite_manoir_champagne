@@ -277,7 +277,7 @@ function ContactForm() {
         <Button type="submit" variant="clay" size="pillMd" className="px-8" disabled={sending}>
           {sending ? t("contact.sending") : t("contact.send")}
         </Button>
-        <a href="/contrat-location.pdf" download className="flex items-center gap-1.5 text-xs tracking-[0.5px] text-umber hover:text-clay">
+        <a href="/api/contrat-vierge.docx" download className="flex items-center gap-1.5 text-xs tracking-[0.5px] text-umber hover:text-clay">
           <svg
             width="16"
             height="16"
@@ -306,7 +306,16 @@ export function Contact() {
   const { phone, address } = useSiteData().data.settings;
   const [street, city] = address.split(/,\s*/);
   const share = typeof window !== "undefined" ? window.location.origin : "";
-  const steps = t("contact.steps", { returnObjects: true }) as unknown as { title: string; text: string }[];
+  const lang = useLang();
+  const { contract } = useSiteData().data;
+  const checkIn = lang === "en" ? `${contract.checkIn % 12 || 12} ${contract.checkIn < 12 ? "am" : "pm"}` : lang === "de" ? `${contract.checkIn} Uhr` : `${contract.checkIn} h`;
+  const steps = t("contact.steps", {
+    returnObjects: true,
+    percent: lang === "en" ? `${contract.depositPercent}%` : `${contract.depositPercent} %`,
+    days: contract.balanceDays,
+    deposit: formatPrice(contract.securityDeposit, lang),
+    checkIn,
+  }) as unknown as { title: string; text: string }[];
   usePageMeta();
 
   return (

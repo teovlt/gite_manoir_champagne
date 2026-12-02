@@ -6,6 +6,7 @@ import { useSiteData } from "@/providers/site-data-provider";
 import { api } from "@/lib/api";
 import type { Pricing } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { UsedInContract, usedInContract } from "@/components/admin/contract-preview";
 
 /** Pricing form keeps raw strings so owners can type "1 360" or "12,50". */
 type Editable = {
@@ -123,6 +124,7 @@ export function AdminPricing() {
             <label htmlFor={`extra-${x.id}`} className="text-sm text-ink-soft">
               {x.label.fr}
               {x.unit.fr && <span className="text-stone"> ({x.unit.fr.replace(/^\/\s*/, "par ")})</span>}
+              {usedInContract(x) && <UsedInContract />}
             </label>
             <span className="whitespace-nowrap text-sm">
               <input

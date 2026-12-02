@@ -289,7 +289,7 @@
     "message": "Votre message",
     "send": "Envoyer le message",
     "sending": "Envoi…",
-    "pdf": "ou téléchargez le contrat vierge (PDF)",
+    "pdf": "ou téléchargez le contrat vierge (Word)",
     "consent": "Vos informations servent uniquement à répondre à votre demande.",
     "privacyLink": "En savoir plus",
     "howTo": "Comment venir",
@@ -301,9 +301,9 @@
     "steps": [
       { "title": "Votre demande", "text": "Choisissez vos dates, le nombre de voyageurs et vos options, puis envoyez le formulaire. Un accusé de réception vous parvient aussitôt par e-mail." },
       { "title": "Votre contrat", "text": "Nous vérifions les dates et vous envoyons par e-mail votre contrat de location déjà rempli, avec le prix de votre séjour." },
-      { "title": "La réservation", "text": "Renvoyez-le signé, par courrier ou scanné, avec l'acompte de 30 % du loyer : vos dates sont alors bloquées." },
-      { "title": "Le solde", "text": "Le reste du loyer est à régler un mois avant votre arrivée." },
-      { "title": "L'arrivée", "text": "Accueil à partir de 16 h. Ménage, taxe de séjour et options se règlent sur place, avec la caution de 350 € en espèces." }
+      { "title": "La réservation", "text": "Renvoyez-le signé, par courrier ou scanné, avec l'acompte de {{percent}} du loyer : vos dates sont alors bloquées." },
+      { "title": "Le solde", "text": "Le reste du loyer est à régler {{days}} jours avant votre arrivée." },
+      { "title": "L'arrivée", "text": "Accueil à partir de {{checkIn}}. Ménage, taxe de séjour et options se règlent sur place, avec la caution de {{deposit}} en espèces." }
     ],
     "postalAddress": "Adresse postale",
     "addressPlaceholder": "N°, rue, code postal, ville, pays",

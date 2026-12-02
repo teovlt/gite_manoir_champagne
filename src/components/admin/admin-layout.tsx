@@ -18,6 +18,7 @@ export const adminNav: { to: string; label: string; icon: keyof typeof AdminIcon
   { to: "/admin/photos", label: "Photos & médias", icon: "photos" },
   { to: "/admin/banniere", label: "Bannière & événements", icon: "banner" },
   { to: "/admin/tarifs", label: "Tarifs", icon: "pricing" },
+  { to: "/admin/contrat", label: "Contrat de location", icon: "content" },
   { to: "/admin/parametres", label: "Coordonnées & carte", icon: "settings" },
   { to: "/admin/utilisateurs", label: "Utilisateurs", icon: "users", adminOnly: true },
   { to: "/admin/emails", label: "Modèles d'e-mails", icon: "mail", adminOnly: true },

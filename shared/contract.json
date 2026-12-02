@@ -1,0 +1,87 @@
+{
+  "owner": {
+    "civility": "Madame",
+    "name": "Maryline COURTEILLE",
+    "email": "maryline.courteille@gmail.com",
+    "siret": "500 707 336 00011",
+    "payableTo": "Maryline COURTEILLE",
+    "signCity": "Millières"
+  },
+  "classement": {
+    "number": "05001050-32822-0196",
+    "date": "2022-04-26",
+    "stars": 3,
+    "capacity": 12
+  },
+  "terms": {
+    "depositPercent": 30,
+    "balanceDays": 30,
+    "securityDeposit": 350,
+    "securityDepositMethod": "en espèces",
+    "checkIn": 16,
+    "checkOut": 10,
+    "cancellationDays": 30,
+    "reminderDays": 8,
+    "depositReturnDays": 15,
+    "paymentMethods": "par virement, chèque bancaire à l'ordre de {{beneficiaire}}, carte bancaire ou Chèques-Vacances"
+  },
+  "texts": {
+    "intro": "Madame, Monsieur, j'ai le plaisir de vous adresser ce contrat de location saisonnière de 2 pages et l'état descriptif du logement. Si cette proposition vous convient, merci de me retourner un exemplaire daté et signé sur les 2 pages, précédé de la mention manuscrite « Lu et approuvé », accompagné de l'acompte de {{acompte}} du montant de l'hébergement.",
+    "lodging": "Animaux non admis. Chèques-Vacances ANCV acceptés.",
+    "rentIncludes": "Le loyer comprend la mise à disposition du gîte et du jardin, l'eau et l'électricité pour un usage domestique normal ; il ne comprend ni la recharge d'un véhicule électrique ni le lavage des véhicules."
+  },
+  "articles": [
+    {
+      "title": "Réservation",
+      "text": "La réservation devient ferme dès que le propriétaire a reçu, avant la date limite indiquée, un exemplaire signé du contrat et l'acompte de {{acompte}} du loyer de l'hébergement. Le locataire conserve le second exemplaire. Le contrat est personnel : le locataire ne peut ni le céder ni sous-louer le gîte, même en partie, sans l'accord écrit du propriétaire, sous peine de résiliation immédiate à ses torts, le prix du séjour restant acquis au propriétaire."
+    },
+    {
+      "title": "Paiement",
+      "text": "L'acompte ({{acompte}} du loyer) est versé à la réservation ; le solde du loyer est réglé au plus tard {{solde_jours}} jours avant l'arrivée. Le forfait ménage, la taxe de séjour, le supplément éventuel au-delà de {{capacite}} personnes et les options choisies sont réglés sur place, à l'arrivée. Pour une réservation faite moins de {{solde_jours}} jours avant l'arrivée, la totalité du loyer est réglée à la réservation. Si le solde n'est pas réglé à l'échéance, le propriétaire peut, après relance restée sans effet pendant {{relance_jours}} jours, considérer la réservation comme annulée par le locataire (article 3)."
+    },
+    {
+      "title": "Annulation par le locataire",
+      "text": "Toute annulation est notifiée au propriétaire par lettre recommandée ou par e-mail avec accusé de réception. Annulation plus de {{annulation_jours}} jours avant l'arrivée : l'acompte reste acquis au propriétaire. Annulation {{annulation_jours}} jours ou moins avant l'arrivée : la totalité du loyer de l'hébergement reste due. Si le locataire ne se présente pas dans les 24 h suivant la date d'arrivée sans avoir prévenu, le contrat est résilié, les sommes versées restent acquises et le propriétaire peut relouer le gîte. Un séjour écourté ne donne lieu à aucun remboursement. En cas d'interdiction officielle de se déplacer ou de recevoir du public (confinement, fermeture administrative) couvrant les dates du séjour, les sommes versées sont remboursées. Le locataire est invité à souscrire une assurance annulation."
+    },
+    {
+      "title": "Annulation par le propriétaire",
+      "text": "Si le propriétaire annule la location, il rembourse immédiatement au locataire l'intégralité des sommes versées."
+    },
+    {
+      "title": "Arrivée et départ",
+      "text": "L'arrivée a lieu à partir de {{arrivee}} et le départ au plus tard à {{depart}}, sauf accord préalable. Le locataire prévient le propriétaire en cas d'arrivée tardive. La location est conclue pour une durée déterminée : le locataire ne peut se prévaloir d'aucun droit au maintien dans les lieux à l'issue du séjour."
+    },
+    {
+      "title": "Dépôt de garantie",
+      "text": "Un dépôt de garantie de {{caution}} {{mode_caution}} est remis à l'arrivée. Il ne constitue pas un paiement du loyer ou des options. Il est restitué après l'état des lieux de sortie, déduction faite, sur justificatifs, des frais de remise en état, de ménage supplémentaire, ou de remplacement des objets cassés ou manquants. En cas de départ en dehors des heures prévues empêchant l'état des lieux, il est renvoyé dans un délai maximal de {{restitution_jours}} jours. Si les dommages dépassent ce montant, le locataire s'engage à régler la différence."
+    },
+    {
+      "title": "État des lieux, inventaire et ménage",
+      "text": "Un état des lieux et un inventaire sont établis contradictoirement à l'arrivée et au départ. Le locataire entretient le gîte pendant le séjour et le rend rangé, vaisselle propre et rangée, poubelles vidées. Le forfait ménage de {{menage}} couvre le nettoyage de fin de séjour ; il ne couvre pas une remise en état due à un usage anormal."
+    },
+    {
+      "title": "Occupation et usage des lieux",
+      "text": "Le locataire s'engage à : ne pas dépasser le nombre d'occupants indiqué au contrat sans l'accord du propriétaire ; user paisiblement des lieux et respecter le voisinage ; ne pas introduire d'animaux (à défaut, l'accès peut être refusé et la rupture du contrat est alors imputable au locataire) ; libérer les lieux à la date et à l'heure prévues."
+    },
+    {
+      "title": "Spa et équipements",
+      "text": "Le spa extérieur (jacuzzi) et les équipements extérieurs sont utilisés sous la responsabilité du locataire, dans le respect des consignes affichées ; les enfants doivent toujours y être accompagnés et surveillés par un adulte."
+    },
+    {
+      "title": "Assurance",
+      "text": "Le locataire est responsable des dommages causés par lui-même ou par les personnes qui l'accompagnent. Il doit être couvert par une assurance responsabilité civile « villégiature » (souvent incluse dans l'assurance habitation) et pouvoir le justifier sur demande."
+    },
+    {
+      "title": "Taxe de séjour",
+      "text": "La taxe de séjour, fixée par la Communauté de communes, est due par chaque personne de plus de 18 ans et par nuit. Elle est réglée au propriétaire, qui la reverse à la collectivité."
+    },
+    {
+      "title": "Données personnelles",
+      "text": "Les informations du locataire servent uniquement à la gestion de la réservation et aux obligations légales du propriétaire ; elles ne sont jamais transmises à des tiers à des fins commerciales. Le locataire peut y accéder ou les faire rectifier sur simple demande."
+    },
+    {
+      "title": "Litiges",
+      "text": "En cas de désaccord, les parties recherchent d'abord une solution amiable, au besoin avec l'aide des services de Label Manche. À défaut d'accord, le tribunal compétent peut être saisi."
+    }
+  ]
+}

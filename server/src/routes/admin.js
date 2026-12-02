@@ -1,12 +1,12 @@
 import crypto from "node:crypto";
 import express from "express";
 import { config, LANGS } from "../config.js";
-import { col, contentSchema, getSetting, logActivity, setSetting } from "../db.js";
+import { col, contentSchema, contractDefaults, getContractSettings, getSetting, logActivity, setSetting } from "../db.js";
 import { hashPassword, rateLimit, sha256, verifyPassword } from "../auth.js";
 import { removeImage, storeImage, upload } from "../files.js";
 import { exportToken, exportUrl, findConflicts, ignoreConflict, syncIcal } from "../ical.js";
 import { mailEnabled, send, sendEmailChange, sendInvitation } from "../mail.js";
-import { buildContract, contractFileName } from "../contract.js";
+import { CONTRACT_VARIABLES, buildContract, contractFileName, normalizeContract } from "../contract.js";
 import { BODY_MAX, MAIL_TEMPLATES, SUBJECT_MAX, listTemplates, renderMail, sampleVars, saveTemplate } from "../mail-templates.js";
 import { MIN_PASSWORD, isAdmin, isDeveloper, sendResetLink, sessionUser, startSession } from "./auth.js";
 import { devRoutes } from "./dev.js";
@@ -130,6 +130,13 @@ adminRoutes.get(
   }),
 );
 
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+async function contractDocx(request, settings) {
+  const [pricing, saved, site] = await Promise.all([getSetting("pricing"), settings ?? getContractSettings(), getSetting("site", contentSchema.settings)]);
+  return buildContract({ pricing, settings: saved, site, request });
+}
+
 /** Rental contract filled with the request (Word), for the owners to complete and send. */
 adminRoutes.get(
   "/requests/:id/contract",
@@ -137,19 +144,44 @@ adminRoutes.get(
     const request = await col.requests.findOne({ _id: oid(req.params.id) });
     if (!request) return bad(res, "Demande introuvable.", 404);
     if (request.kind === "question") return bad(res, "Une question n'a pas de contrat.");
-    const docx = await buildContract(await getSetting("pricing"), request);
     res.setHeader("Content-Disposition", `attachment; filename="${contractFileName(request)}"`);
-    res.type("application/vnd.openxmlformats-officedocument.wordprocessingml.document").send(docx);
+    res.type(DOCX).send(await contractDocx(request));
   }),
 );
 
-/** Blank contract, same layout, current prices. */
+/** Blank contract, same layout, current prices and conditions. */
 adminRoutes.get(
   "/contract",
   h(async (_req, res) => {
-    const docx = await buildContract(await getSetting("pricing"), null);
     res.setHeader("Content-Disposition", 'attachment; filename="contrat-vierge.docx"');
-    res.type("application/vnd.openxmlformats-officedocument.wordprocessingml.document").send(docx);
+    res.type(DOCX).send(await contractDocx(null));
+  }),
+);
+
+// ---------------------------------------------------------------- contract settings (admin › Contrat)
+
+adminRoutes.get(
+  "/contract-settings",
+  h(async (_req, res) => res.json({ settings: await getContractSettings(), defaults: contractDefaults, variables: CONTRACT_VARIABLES })),
+);
+
+adminRoutes.put(
+  "/contract-settings",
+  h(async (req, res) => {
+    if (!isAdmin(req.user)) return bad(res, "Réservé aux administrateurs.", 403);
+    const value = normalizeContract(req.body, contractDefaults);
+    await setSetting("contract", value);
+    await log(req, "a mis à jour les réglages du contrat de location");
+    res.json(value);
+  }),
+);
+
+/** Preview of the settings being edited, before saving (blank contract). */
+adminRoutes.post(
+  "/contract-settings/preview",
+  h(async (req, res) => {
+    res.setHeader("Content-Disposition", 'attachment; filename="apercu-contrat.docx"');
+    res.type(DOCX).send(await contractDocx(null, normalizeContract(req.body, contractDefaults)));
   }),
 );
 

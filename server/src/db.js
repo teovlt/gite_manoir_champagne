@@ -3,6 +3,7 @@ import path from "node:path";
 import { GridFSBucket, MongoClient } from "mongodb";
 import { config } from "./config.js";
 import { hashPassword } from "./auth.js";
+import { normalizeContract } from "./contract.js";
 
 export const client = new MongoClient(config.mongoUri);
 
@@ -14,6 +15,7 @@ export let restorePoints;
 
 const readShared = (file) => JSON.parse(fs.readFileSync(path.join(config.sharedDir, file), "utf8"));
 export const contentSchema = readShared("content.json");
+export const contractDefaults = readShared("contract.json");
 
 export async function connect() {
   await client.connect();
@@ -53,6 +55,9 @@ export async function getSetting(key, fallback) {
   const doc = await col.settings.findOne({ _id: key });
   return doc ? doc.value : fallback;
 }
+
+/** Rental contract settings (admin › Contrat), completed with the defaults of shared/contract.json. */
+export const getContractSettings = async () => normalizeContract(await getSetting("contract", null), contractDefaults);
 
 export const setSetting = (key, value) => col.settings.updateOne({ _id: key }, { $set: { value } }, { upsert: true });
 

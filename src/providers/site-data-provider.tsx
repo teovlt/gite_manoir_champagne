@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import contentSchema from "@shared/content.json";
 import defaultPhotos from "@shared/photos.json";
 import defaultPricing from "@shared/pricing.json";
+import defaultContract from "@shared/contract.json";
 import { api } from "@/lib/api";
 import { LANGS, useLang, type Lang } from "@/lib/locale";
 import type { AvailabilityBlock, ContentPage, ContentValues, NavLink, Photo, Pricing, SiteData, SiteSettings } from "@/lib/types";
@@ -23,6 +24,13 @@ const fallback: SiteData = {
   pricing: defaultPricing as Pricing,
   banner: null,
   settings: contentSchema.settings as SiteSettings,
+  contract: {
+    depositPercent: defaultContract.terms.depositPercent,
+    balanceDays: defaultContract.terms.balanceDays,
+    securityDeposit: defaultContract.terms.securityDeposit,
+    checkIn: defaultContract.terms.checkIn,
+    capacity: defaultContract.classement.capacity,
+  },
 };
 
 interface SiteDataState {
@@ -41,7 +49,7 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
     try {
       const site = await api.get<SiteData | null>("/api/site");
       // A non-JSON answer (API down behind a proxy) also keeps the bundled defaults.
-      if (site) setData(site);
+      if (site) setData({ ...site, contract: site.contract ?? fallback.contract });
     } catch {
       // API unreachable: keep rendering bundled defaults.
     } finally {

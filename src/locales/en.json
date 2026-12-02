@@ -289,7 +289,7 @@
     "message": "Your message",
     "send": "Send message",
     "sending": "Sending…",
-    "pdf": "or download the blank contract (PDF, in French)",
+    "pdf": "or download the blank contract (Word, in French)",
     "consent": "Your details are only used to answer your request.",
     "privacyLink": "Learn more",
     "howTo": "Getting here",
@@ -301,9 +301,9 @@
     "steps": [
       { "title": "Your request", "text": "Choose your dates, number of guests and extras, then send the form. You receive an acknowledgement by e-mail straight away." },
       { "title": "Your contract", "text": "We check the dates and e-mail you your rental contract, already filled in, with the price of your stay." },
-      { "title": "Your booking", "text": "Send it back signed, by post or scanned, with a 30% deposit on the rent: your dates are then held for you." },
-      { "title": "The balance", "text": "The rest of the rent is due one month before you arrive." },
-      { "title": "Arrival", "text": "Check-in from 4 pm. Cleaning, tourist tax and extras are paid on site, along with a €350 security deposit in cash." }
+      { "title": "Your booking", "text": "Send it back signed, by post or scanned, with a {{percent}} deposit on the rent: your dates are then held for you." },
+      { "title": "The balance", "text": "The rest of the rent is due {{days}} days before you arrive." },
+      { "title": "Arrival", "text": "Check-in from {{checkIn}}. Cleaning, tourist tax and extras are paid on site, along with a {{deposit}} security deposit in cash." }
     ],
     "postalAddress": "Postal address",
     "addressPlaceholder": "Number, street, postcode, town, country",

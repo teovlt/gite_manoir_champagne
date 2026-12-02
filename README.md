@@ -35,6 +35,7 @@ SEO : titres, descriptions et images de partage par page et par langue dans `sha
 | Photos & médias | Glisser-déposer, remplacement, légendes par langue |
 | Bannière & événements | Événements traduits, aperçu dans chaque langue |
 | Tarifs | Prix, saisons (par langue), suppléments, historique des changements |
+| Contrat de location | Identité du propriétaire, classement, acompte, caution, horaires, délais et articles des conditions générales (variables `{{acompte}}`…), aperçu Word. Le contrat pré-rempli est joint à chaque demande de réservation, téléchargeable depuis Demandes, et le contrat vierge depuis la page Contact |
 | Coordonnées & carte | Téléphone, adresse, lien Abritel, position GPS (recherche d'adresse ou clic sur la carte) |
 | Utilisateurs | Comptes **développeur** / **administrateur** / **éditeur** : l'admin modifie nom, e-mail, rôle et mot de passe de chacun, envoie un lien de réinitialisation ou renvoie une invitation (les comptes développeur ne sont modifiables que par un développeur) |
 | Modèles d'e-mails | Objet et texte de chaque e-mail envoyé (variables `{{nom}}`…, aperçu, envoi de test, retour au texte d'origine), accusé de réception en FR / EN / DE |

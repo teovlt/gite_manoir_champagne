@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 import express from "express";
 import { LANGS } from "../config.js";
-import { col, contentSchema, getSetting } from "../db.js";
+import { col, contentSchema, getContractSettings, getSetting } from "../db.js";
 import { rateLimit } from "../auth.js";
 import { buildIcalExport, exportToken } from "../ical.js";
 import { acknowledgeRequest, notifyNewRequest } from "../mail.js";
-import { CONTRACT_OPTIONS } from "../contract.js";
+import { CONTRACT_OPTIONS, buildContract, publicContract } from "../contract.js";
 import { bad, h, isDate, isEmail, optInt, overlapQuery, str, toEvent, toPhoto, today } from "./helpers.js";
 
 export const publicRoutes = express.Router();
@@ -34,16 +34,30 @@ export async function contentOverrides() {
 publicRoutes.get(
   "/site",
   h(async (_req, res) => {
-    const [content, navLinks, photos, pricing, banner, site] = await Promise.all([
+    const [content, navLinks, photos, pricing, banner, site, contract] = await Promise.all([
       contentOverrides(),
       getSetting("navLinks", contentSchema.navLinks),
       col.photos.find().sort({ sort: 1, _id: 1 }).toArray(),
       getSetting("pricing"),
       currentBanner(),
       getSetting("site", contentSchema.settings),
+      getContractSettings(),
     ]);
     res.setHeader("Cache-Control", "no-cache");
-    res.json({ content, navLinks, photos: photos.map(toPhoto), pricing, banner, settings: site });
+    res.json({ content, navLinks, photos: photos.map(toPhoto), pricing, banner, settings: site, contract: publicContract(contract) });
+  }),
+);
+
+/** Blank rental contract (Word) with the current prices and conditions, linked from the Contact page. */
+publicRoutes.get(
+  "/contrat-vierge.docx",
+  rateLimit({ windowMs: 10 * 60 * 1000, max: 30 }),
+  h(async (_req, res) => {
+    const [pricing, settings, site] = await Promise.all([getSetting("pricing"), getContractSettings(), getSetting("site", contentSchema.settings)]);
+    const docx = await buildContract({ pricing, settings, site });
+    res.setHeader("Content-Disposition", 'attachment; filename="contrat-location-manoir-de-la-champagne.docx"');
+    res.setHeader("Cache-Control", "no-cache");
+    res.type("application/vnd.openxmlformats-officedocument.wordprocessingml.document").send(docx);
   }),
 );
 

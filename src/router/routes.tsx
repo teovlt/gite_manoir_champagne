@@ -27,6 +27,7 @@ const AdminContent = lazy(() => import("@/pages/admin/Content").then((m) => ({ d
 const AdminPhotos = lazy(() => import("@/pages/admin/Photos").then((m) => ({ default: m.AdminPhotos })));
 const AdminBanner = lazy(() => import("@/pages/admin/Banner").then((m) => ({ default: m.AdminBanner })));
 const AdminPricing = lazy(() => import("@/pages/admin/Pricing").then((m) => ({ default: m.AdminPricing })));
+const AdminContract = lazy(() => import("@/pages/admin/Contract").then((m) => ({ default: m.AdminContract })));
 const AdminSettings = lazy(() => import("@/pages/admin/Settings").then((m) => ({ default: m.AdminSettings })));
 const AdminUsers = lazy(() => import("@/pages/admin/Users").then((m) => ({ default: m.AdminUsers })));
 const AdminMailTemplates = lazy(() => import("@/pages/admin/MailTemplates").then((m) => ({ default: m.AdminMailTemplates })));
@@ -82,6 +83,7 @@ export const Router = () => (
         <Route path="photos" element={<AdminPhotos />} />
         <Route path="banniere" element={<AdminBanner />} />
         <Route path="tarifs" element={<AdminPricing />} />
+        <Route path="contrat" element={<AdminContract />} />
         <Route path="parametres" element={<AdminSettings />} />
         <Route path="utilisateurs" element={<AdminUsers />} />
         <Route path="emails" element={<AdminMailTemplates />} />

@@ -1,6 +1,6 @@
 import { config } from "./config.js";
 import { renderTemplate } from "./mail-templates.js";
-import { getSetting } from "./db.js";
+import { contentSchema, getContractSettings, getSetting } from "./db.js";
 import { buildContract, contractFileName } from "./contract.js";
 
 export const mailEnabled = Boolean(config.mail);
@@ -29,7 +29,8 @@ const optionsText = (r) => (r.options?.length ? r.options.map((o) => OPTION_LABE
 /** Filled rental contract (.docx) for a booking request, as a Resend attachment. */
 async function contractAttachment(r) {
   if (r.kind === "question" || !r.arrival || !r.departure) return null;
-  const docx = await buildContract(await getSetting("pricing"), r);
+  const [pricing, settings, site] = await Promise.all([getSetting("pricing"), getContractSettings(), getSetting("site", contentSchema.settings)]);
+  const docx = await buildContract({ pricing, settings, site, request: r });
   return { filename: contractFileName(r), content: docx.toString("base64") };
 }
 

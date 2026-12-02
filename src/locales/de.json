@@ -289,7 +289,7 @@
     "message": "Ihre Nachricht",
     "send": "Nachricht senden",
     "sending": "Wird gesendet…",
-    "pdf": "oder laden Sie den leeren Vertrag herunter (PDF, auf Französisch)",
+    "pdf": "oder laden Sie den leeren Vertrag herunter (Word, auf Französisch)",
     "consent": "Ihre Angaben werden nur zur Beantwortung Ihrer Anfrage verwendet.",
     "privacyLink": "Mehr erfahren",
     "howTo": "Anreise",
@@ -301,9 +301,9 @@
     "steps": [
       { "title": "Ihre Anfrage", "text": "Wählen Sie Ihre Daten, die Personenzahl und Ihre Extras und senden Sie das Formular ab. Sie erhalten sofort eine Eingangsbestätigung per E-Mail." },
       { "title": "Ihr Vertrag", "text": "Wir prüfen die Daten und senden Ihnen Ihren bereits ausgefüllten Mietvertrag mit dem Preis Ihres Aufenthalts per E-Mail." },
-      { "title": "Die Buchung", "text": "Senden Sie ihn unterschrieben zurück, per Post oder eingescannt, mit einer Anzahlung von 30 % der Miete: Ihre Daten sind dann für Sie reserviert." },
-      { "title": "Die Restzahlung", "text": "Der Rest der Miete ist einen Monat vor Ihrer Ankunft fällig." },
-      { "title": "Die Ankunft", "text": "Anreise ab 16 Uhr. Endreinigung, Kurtaxe und Extras werden vor Ort bezahlt, dazu eine Kaution von 350 € in bar." }
+      { "title": "Die Buchung", "text": "Senden Sie ihn unterschrieben zurück, per Post oder eingescannt, mit einer Anzahlung von {{percent}} der Miete: Ihre Daten sind dann für Sie reserviert." },
+      { "title": "Die Restzahlung", "text": "Der Rest der Miete ist {{days}} Tage vor Ihrer Ankunft fällig." },
+      { "title": "Die Ankunft", "text": "Anreise ab {{checkIn}}. Endreinigung, Kurtaxe und Extras werden vor Ort bezahlt, dazu eine Kaution von {{deposit}} in bar." }
     ],
     "postalAddress": "Postanschrift",
     "addressPlaceholder": "Hausnummer, Straße, PLZ, Ort, Land",
