@@ -1,5 +1,7 @@
 import { config } from "./config.js";
 import { renderTemplate } from "./mail-templates.js";
+import { getSetting } from "./db.js";
+import { buildContract, contractFileName } from "./contract.js";
 
 export const mailEnabled = Boolean(config.mail);
 
@@ -18,7 +20,18 @@ export async function send({ to, replyTo, subject, text, html, attachments, time
   }
 }
 
-const guestsText = (r) => [r.adults && `${r.adults} adulte(s)`, r.children && `${r.children} enfant(s)`].filter(Boolean).join(", ") || "—";
+const guestsText = (r) =>
+  [r.adults && `${r.adults} adulte(s)`, r.children && `${r.children} enfant(s)`, r.babies && `${r.babies} bébé(s)`].filter(Boolean).join(", ") || "—";
+
+const OPTION_LABELS = { draps: "Location de draps", serviettes: "Linge de toilette", spa: "Spa", chauffage: "Forfait chauffage", borne: "Recharge véhicule électrique", cheval: "Cheval au pré" };
+const optionsText = (r) => (r.options?.length ? r.options.map((o) => OPTION_LABELS[o] ?? o).join(", ") : "aucune");
+
+/** Filled rental contract (.docx) for a booking request, as a Resend attachment. */
+async function contractAttachment(r) {
+  if (r.kind === "question" || !r.arrival || !r.departure) return null;
+  const docx = await buildContract(await getSetting("pricing"), r);
+  return { filename: contractFileName(r), content: docx.toString("base64") };
+}
 
 /** E-mails the owners when a booking request arrives (needs NOTIFY_EMAIL). */
 export async function notifyNewRequest(r) {
@@ -28,12 +41,17 @@ export async function notifyNewRequest(r) {
     email: r.email,
     dates: r.dates ?? "—",
     voyageurs: guestsText(r),
+    telephone: r.phone || "—",
+    adresse: r.address ? r.address.replace(/\s*\n\s*/g, ", ") : "—",
+    options: optionsText(r),
     langue: r.lang.toUpperCase(),
     message: r.message ?? "",
     lien_admin: `${config.publicUrl}/admin/demandes`,
   };
   const mail = await renderTemplate(r.kind === "question" ? "newQuestion" : "newRequest", "fr", vars);
-  await send({ to: config.mail.to, replyTo: r.email, ...mail });
+  // A broken contract must never stop the owners from hearing about the request.
+  const contract = await contractAttachment(r).catch((err) => (console.error("[contract]", err.message), null));
+  await send({ to: config.mail.to, replyTo: r.email, ...mail, ...(contract && { attachments: [contract] }) });
 }
 
 /** Automatic acknowledgement sent to the guest, in the language of the site they used. */

@@ -24,6 +24,10 @@ export const requestDatesLabel = (r: BookingRequest, period: (a: string, d: stri
   isQuestion(r) ? "Question" : r.arrival && r.departure ? period(r.arrival, r.departure) : r.dates || "—";
 
 export function guestsLabel(r: BookingRequest) {
-  const parts = [r.adults && `${r.adults} adulte${r.adults > 1 ? "s" : ""}`, r.children && `${r.children} enfant${r.children > 1 ? "s" : ""}`];
+  const parts = [
+    r.adults && `${r.adults} adulte${r.adults > 1 ? "s" : ""}`,
+    r.children && `${r.children} enfant${r.children > 1 ? "s" : ""}`,
+    r.babies && `${r.babies} bébé${r.babies > 1 ? "s" : ""}`,
+  ];
   return parts.filter(Boolean).join(", ") || "—";
 }

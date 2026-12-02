@@ -5,6 +5,7 @@ import { col, contentSchema, getSetting } from "../db.js";
 import { rateLimit } from "../auth.js";
 import { buildIcalExport, exportToken } from "../ical.js";
 import { acknowledgeRequest, notifyNewRequest } from "../mail.js";
+import { CONTRACT_OPTIONS } from "../contract.js";
 import { bad, h, isDate, isEmail, optInt, overlapQuery, str, toEvent, toPhoto, today } from "./helpers.js";
 
 export const publicRoutes = express.Router();
@@ -93,7 +94,12 @@ publicRoutes.post(
     if (arrival && arrival < today()) return bad(res, "dates_past");
     const adults = booking ? optInt(b.adults, 30) : null;
     const children = booking ? optInt(b.children, 30) : null;
+    const babies = booking ? optInt(b.babies, 10) : null;
     if ((adults ?? 0) + (children ?? 0) > 14) return bad(res, "capacity");
+    // Details needed by the rental contract (booking requests only).
+    const phone = (booking && str(b.phone, 40)) || null;
+    const address = (booking && str(b.address, 300)) || null;
+    const options = booking && Array.isArray(b.options) ? CONTRACT_OPTIONS.filter((o) => b.options.includes(o)) : [];
     if (arrival && departure && (await col.availability.findOne(overlapQuery(arrival, departure)))) return bad(res, "unavailable", 409);
 
     const request = {
@@ -105,6 +111,10 @@ publicRoutes.post(
       dates: (booking && str(b.dates, 200)) || null,
       adults,
       children,
+      babies,
+      phone,
+      address,
+      options,
       message,
       lang: LANGS.includes(b.lang) ? b.lang : "fr",
       status: "nouvelle",

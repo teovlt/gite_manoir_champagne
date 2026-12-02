@@ -6,6 +6,7 @@ import { hashPassword, rateLimit, sha256, verifyPassword } from "../auth.js";
 import { removeImage, storeImage, upload } from "../files.js";
 import { exportToken, exportUrl, findConflicts, ignoreConflict, syncIcal } from "../ical.js";
 import { mailEnabled, send, sendEmailChange, sendInvitation } from "../mail.js";
+import { buildContract, contractFileName } from "../contract.js";
 import { BODY_MAX, MAIL_TEMPLATES, SUBJECT_MAX, listTemplates, renderMail, sampleVars, saveTemplate } from "../mail-templates.js";
 import { MIN_PASSWORD, isAdmin, isDeveloper, sendResetLink, sessionUser, startSession } from "./auth.js";
 import { devRoutes } from "./dev.js";
@@ -126,6 +127,29 @@ adminRoutes.get(
   h(async (req, res) => {
     const filter = REQUEST_STATUSES.includes(req.query.status) ? { status: req.query.status } : {};
     res.json((await col.requests.find(filter).sort({ createdAt: -1 }).limit(500).toArray()).map(toRequest));
+  }),
+);
+
+/** Rental contract filled with the request (Word), for the owners to complete and send. */
+adminRoutes.get(
+  "/requests/:id/contract",
+  h(async (req, res) => {
+    const request = await col.requests.findOne({ _id: oid(req.params.id) });
+    if (!request) return bad(res, "Demande introuvable.", 404);
+    if (request.kind === "question") return bad(res, "Une question n'a pas de contrat.");
+    const docx = await buildContract(await getSetting("pricing"), request);
+    res.setHeader("Content-Disposition", `attachment; filename="${contractFileName(request)}"`);
+    res.type("application/vnd.openxmlformats-officedocument.wordprocessingml.document").send(docx);
+  }),
+);
+
+/** Blank contract, same layout, current prices. */
+adminRoutes.get(
+  "/contract",
+  h(async (_req, res) => {
+    const docx = await buildContract(await getSetting("pricing"), null);
+    res.setHeader("Content-Disposition", 'attachment; filename="contrat-vierge.docx"');
+    res.type("application/vnd.openxmlformats-officedocument.wordprocessingml.document").send(docx);
   }),
 );
 

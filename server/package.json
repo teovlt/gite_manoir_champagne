@@ -12,6 +12,7 @@
     "create-user": "node src/create-user.js"
   },
   "dependencies": {
+    "docx": "^9.16.2",
     "express": "^5.1.0",
     "mongodb": "6",
     "multer": "2",

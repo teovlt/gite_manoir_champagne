@@ -100,6 +100,11 @@ export interface BookingRequest {
   dates: string | null;
   adults: number | null;
   children: number | null;
+  /** Under 2, not counted in the house capacity. */
+  babies?: number | null;
+  phone?: string | null;
+  address?: string | null;
+  options?: string[];
   message: string | null;
   lang: string;
   note?: string;

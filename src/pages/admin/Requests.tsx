@@ -20,6 +20,16 @@ const replySubject = {
   de: "Ihr Aufenthalt im Manoir de la Champagne",
 } as Record<string, string>;
 
+/** Option ids sent by the contact form (see server/src/contract.js). */
+const optionLabels: Record<string, string> = {
+  draps: "Draps",
+  serviettes: "Linge de toilette",
+  spa: "Spa",
+  chauffage: "Chauffage",
+  borne: "Recharge voiture",
+  cheval: "Cheval au pré",
+};
+
 const questionSubject = {
   fr: "Votre message au Manoir de la Champagne",
   en: "Your message to the Manoir de la Champagne",
@@ -91,6 +101,28 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
             <dd>{r.arrival && r.departure ? formatPeriodShort(r.arrival, r.departure) : r.dates || "—"}</dd>
             <dt className="text-stone">Voyageurs</dt>
             <dd>{guestsLabel(r)}</dd>
+            {r.phone && (
+              <>
+                <dt className="text-stone">Téléphone</dt>
+                <dd>
+                  <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="text-clay">
+                    {r.phone}
+                  </a>
+                </dd>
+              </>
+            )}
+            {r.address && (
+              <>
+                <dt className="text-stone">Adresse</dt>
+                <dd className="whitespace-pre-line">{r.address}</dd>
+              </>
+            )}
+            {r.options && (
+              <>
+                <dt className="text-stone">Options</dt>
+                <dd>{r.options.length ? r.options.map((o) => optionLabels[o] ?? o).join(", ") : "aucune"}</dd>
+              </>
+            )}
           </>
         )}
         <dt className="text-stone">Reçue</dt>
@@ -156,6 +188,16 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
             Rouvrir
           </button>
         )}
+        {!question && r.arrival && r.departure && (
+          <a
+            href={`/api/admin/requests/${r.id}/contract`}
+            download
+            className={cn(btn, "border-line-strong text-umber hover:text-ink")}
+            title="Contrat Word pré-rempli avec cette demande : complétez le loyer et l'acompte, puis envoyez-le au visiteur."
+          >
+            Contrat pré-rempli
+          </a>
+        )}
         <button
           type="button"
           onClick={remove}
@@ -190,7 +232,13 @@ export function AdminRequests() {
       <PillTabs label="Filtrer les demandes" items={filters} value={filter} onChange={setFilter} className="mb-6" />
       <p className="mb-6 text-[13px] text-stone">
         Confirmer un séjour bloque automatiquement ses dates dans le calendrier public. Le visiteur reçoit un accusé de réception dès
-        l'envoi de sa demande (si l'envoi d'e-mails est configuré).
+        l'envoi de sa demande (si l'envoi d'e-mails est configuré). « Contrat pré-rempli » télécharge le contrat de location (Word) avec
+        les coordonnées, les dates, les voyageurs et les options de la demande : il ne reste qu'à compléter le loyer et l'acompte. Il est
+        aussi joint à l'e-mail de nouvelle demande. Un{" "}
+        <a href="/api/admin/contract" download className="font-semibold text-clay">
+          contrat vierge
+        </a>{" "}
+        est disponible aux tarifs actuels.
       </p>
       {requests?.length === 0 && <AdminCard className="p-6 text-[13.5px] text-stone">Aucune demande dans cette catégorie.</AdminCard>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-5">
