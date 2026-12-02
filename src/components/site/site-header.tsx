@@ -139,7 +139,7 @@ export function SiteHeader() {
       <div className="hidden shrink-0 items-center gap-[18px] sm:flex">
         <LanguageSelect />
         <Button asChild variant="clay" size="pill">
-          <Link to={l("/tarifs")}>{t("navbar.book")}</Link>
+          <Link to={l("/contact#formulaire")}>{t("navbar.book")}</Link>
         </Button>
       </div>
 
@@ -164,7 +164,7 @@ export function SiteHeader() {
           </nav>
           <LanguageSelect full onSwitch={() => setOpen(false)} />
           <Button asChild variant="clay" size="pill" className="self-start">
-            <Link to={l("/tarifs")} onClick={() => setOpen(false)}>
+            <Link to={l("/contact#formulaire")} onClick={() => setOpen(false)}>
               {t("navbar.book")}
             </Link>
           </Button>

@@ -1,77 +1,16 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/site/page-hero";
 import { Accent } from "@/components/site/ornaments";
 import { Reveal } from "@/components/site/reveal";
 import { SitePhoto } from "@/components/site/site-photo";
 import { AvailabilityCalendar } from "@/components/site/availability-calendar";
-import { TextAreaField, contactUrl, fieldInputClass, validateBooking } from "@/components/site/form-controls";
-import { DateRangeField, GuestFields } from "@/components/site/booking-fields";
+import { contactUrl } from "@/components/site/form-controls";
 import { useAvailability, usePageText, useSiteData } from "@/providers/site-data-provider";
 import { usePageMeta } from "@/lib/use-page-meta";
 import { formatPrice, lines } from "@/lib/format";
 import { useLang, useTr } from "@/lib/locale";
-import type { AvailabilityBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const formBoxClass = cn(fieldInputClass, "h-12");
-
-function AvailabilityForm({ blocks, preset }: { blocks: AvailabilityBlock[] | null; preset: { arrivee: string; depart: string } }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const navigate = useNavigate();
-  const [v, setV] = useState({ arrivee: "", depart: "", adultes: 2, enfants: 0, message: "" });
-  const [lastPreset, setLastPreset] = useState(preset);
-  if (preset !== lastPreset) {
-    setLastPreset(preset);
-    setV((cur) => ({ ...cur, ...preset }));
-  }
-  const values = { ...v, adultes: String(v.adultes), enfants: String(v.enfants) };
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const error = validateBooking(values, blocks);
-    if (error) return toast.error(t(error));
-    // Name & e-mail are collected on the contact page, which is pre-filled with these values.
-    navigate(contactUrl(values, lang));
-  };
-
-  return (
-    <form id="demande" onSubmit={submit} className="flex scroll-mt-28 flex-col gap-5 rounded-[18px] bg-sand p-[clamp(20px,4vw,36px)]">
-      <DateRangeField
-        blocks={blocks}
-        arrival={v.arrivee}
-        departure={v.depart}
-        onChange={(arrivee, depart) => setV((cur) => ({ ...cur, arrivee, depart }))}
-        boxClassName={formBoxClass}
-        idPrefix="t"
-        className="gap-x-5"
-      />
-      <div className="grid grid-cols-2 gap-5">
-        <GuestFields
-          adults={v.adultes}
-          children={v.enfants}
-          onChange={(adultes, enfants) => setV((cur) => ({ ...cur, adultes, enfants }))}
-          boxClassName={formBoxClass}
-          idPrefix="t"
-        />
-      </div>
-      <TextAreaField
-        id="message"
-        label={t("tarifs.message")}
-        rows={3}
-        value={v.message}
-        onChange={(e) => setV({ ...v, message: e.target.value })}
-      />
-      <Button type="submit" variant="clay" size="pillMd" className="self-start px-8">
-        {t("tarifs.ask")}
-      </Button>
-    </form>
-  );
-}
 
 export function Tarifs() {
   const { t } = useTranslation();
@@ -82,13 +21,11 @@ export function Tarifs() {
   const blocks = useAvailability();
   const spaPrices = pricing.extras.filter((x) => x.id.startsWith("spa"));
   const extras = pricing.extras.filter((x) => !x.id.startsWith("spa"));
-  const [preset, setPreset] = useState({ arrivee: "", depart: "" });
+  const navigate = useNavigate();
   usePageMeta();
 
-  const choose = (arrivee: string, depart: string) => {
-    setPreset({ arrivee, depart });
-    document.getElementById("demande")?.scrollIntoView({ behavior: "smooth" });
-  };
+  // Name, e-mail and guests are collected on the contact page, pre-filled with the chosen stay.
+  const choose = (arrivee: string, depart: string) => navigate(contactUrl({ arrivee, depart }, lang));
 
   return (
     <>
@@ -214,21 +151,13 @@ export function Tarifs() {
         </Reveal>
       </section>
 
-      <section id="disponibilites" className="px-gutter scroll-mt-24 pt-20">
+      <section id="disponibilites" className="px-gutter scroll-mt-24 py-20">
         <div className="mx-auto max-w-[1100px]">
           <Reveal>
             <h2 className="mb-3 text-center font-serif text-[26px] font-medium">{t("calendar.title")}</h2>
             <p className="mx-auto mb-9 max-w-[640px] text-center text-umber">{t("calendar.subtitle")}</p>
           </Reveal>
           <AvailabilityCalendar blocks={blocks} onRequest={choose} />
-        </div>
-      </section>
-
-      <section className="px-gutter py-20">
-        <div className="mx-auto max-w-[760px]">
-          <h2 className="mb-3 text-center font-serif text-[26px] font-medium">{t("tarifs.askTitle")}</h2>
-          <p className="mb-9 text-center text-umber">{t("tarifs.askText")}</p>
-          <AvailabilityForm blocks={blocks} preset={preset} />
         </div>
       </section>
     </>
