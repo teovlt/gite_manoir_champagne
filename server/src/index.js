@@ -101,7 +101,7 @@ app.get("/robots.txt", (_req, res) => {
 });
 
 app.get("/sitemap.xml", (_req, res) => {
-  const paths = [...contentSchema.pages.map((p) => p.path), "/plan-du-site"];
+  const paths = [...contentSchema.pages.map((p) => p.path), "/livre-d-or", "/plan-du-site"];
   const href = (lang, p) => `${config.publicUrl}${lang === "fr" ? "" : `/${lang}`}${p === "/" && lang !== "fr" ? "" : p}`;
   const urls = paths.flatMap((p) =>
     LANGS.map(

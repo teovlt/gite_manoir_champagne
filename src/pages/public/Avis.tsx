@@ -3,6 +3,7 @@ import { Bath, CakeSlice, HeartHandshake, Leaf, Milk, Users, type LucideIcon } f
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/site/page-hero";
+import { GuestbookBanner } from "@/components/site/guestbook-banner";
 import { Reveal } from "@/components/site/reveal";
 import { usePageText, useSiteData } from "@/providers/site-data-provider";
 import { usePageMeta } from "@/lib/use-page-meta";
@@ -211,6 +212,8 @@ export function Avis() {
           </Reveal>
         </section>
       )}
+
+      <GuestbookBanner />
 
       <section className="px-gutter flex flex-wrap items-center justify-center gap-4 bg-sand py-16 text-center">
         <Button asChild variant="clay" size="pillLg">

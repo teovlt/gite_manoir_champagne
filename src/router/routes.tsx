@@ -11,6 +11,7 @@ const Jardins = lazy(() => import("@/pages/public/Jardins").then((m) => ({ defau
 const Tarifs = lazy(() => import("@/pages/public/Tarifs").then((m) => ({ default: m.Tarifs })));
 const Region = lazy(() => import("@/pages/public/Region").then((m) => ({ default: m.Region })));
 const Avis = lazy(() => import("@/pages/public/Avis").then((m) => ({ default: m.Avis })));
+const LivreDor = lazy(() => import("@/pages/public/LivreDor").then((m) => ({ default: m.LivreDor })));
 const Contact = lazy(() => import("@/pages/public/Contact").then((m) => ({ default: m.Contact })));
 const LegalPage = lazy(() => import("@/pages/public/Legal").then((m) => ({ default: m.LegalPage })));
 const SitemapPage = lazy(() => import("@/pages/public/Legal").then((m) => ({ default: m.SitemapPage })));
@@ -55,6 +56,7 @@ const publicPages = (
     <Route path="tarifs" element={<Tarifs />} />
     <Route path="region" element={<Region />} />
     <Route path="avis" element={<Avis />} />
+    <Route path="livre-d-or" element={<LivreDor />} />
     <Route path="contact" element={<Contact />} />
     <Route path="mentions-legales" element={<LegalPage page="mentions" />} />
     <Route path="confidentialite" element={<LegalPage page="confidentialite" />} />

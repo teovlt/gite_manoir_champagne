@@ -25,6 +25,7 @@
     "legal": "Mentions légales",
     "privacy": "Politique de confidentialité",
     "sitemap": "Plan du site",
+    "guestbook": "Livre d'or",
     "rating": "Meublé de tourisme ★★★",
     "region": "Normandie"
   },
@@ -308,9 +309,31 @@
     "contractNote": "Nous vous renverrons votre contrat de location pré-rempli avec ces informations.",
     "options": { "draps": "Location de draps", "serviettes": "Linge de toilette", "spa": "Spa extérieur (jacuzzi)", "chauffage": "Forfait chauffage", "borne": "Recharge de véhicule électrique", "cheval": "Cheval au pré" }
   },
+  "guestbook": {
+    "eyebrow": "Livre d'or",
+    "title": "Ils nous ont laissé un mot",
+    "subtitle": "{{count}} pages écrites à la main par nos hôtes, depuis 2006",
+    "intro": "Avant les avis en ligne, il y avait le carnet posé sur la table du salon. Familles, amis, cousins venus de loin : chacun y a laissé quelques lignes, un dessin, un merci. Nous vous l'ouvrons ici, page par page.",
+    "bookTitle": "Livre d'or",
+    "blurb": "Merci à toutes celles et ceux qui ont écrit dans ce carnet.",
+    "endTitle": "À suivre…",
+    "endText": "La prochaine page sera peut-être la vôtre.",
+    "hint": "Le livre s'ouvre tout seul : tournez les pages en tirant le coin, en cliquant dessus ou avec les flèches ← → du clavier. Échap le referme.",
+    "next": "Page suivante",
+    "prev": "Page précédente",
+    "pageAlt": "Page {{n}} du livre d'or, écrite à la main",
+    "open": "Agrandir la page {{n}}",
+    "allPages": "Toutes les pages",
+    "toReviews": "Les avis Google et Abritel",
+    "toContact": "Réserver votre séjour",
+    "bannerTitle": "Avant les avis en ligne, il y avait le carnet du salon",
+    "bannerText": "{{count}} pages écrites à la main par nos hôtes depuis 2006, à feuilleter comme le vrai.",
+    "bannerCta": "Feuilleter le livre d'or"
+  },
   "legal": {
     "mentions": "Mentions légales",
     "privacy": "Politique de confidentialité",
+    "guestbook": "Livre d'or",
     "sitemap": "Plan du site",
     "eyebrow": "Informations",
     "sitemapPages": "Pages du site",
@@ -324,6 +347,7 @@
       "region": "La Manche autour du gîte : plages, villages et sorties.",
       "tarifs": "Les prix par saison, les suppléments et le calendrier.",
       "avis": "Ce qu'en disent nos hôtes.",
+      "guestbook": "Les mots laissés à la main par nos hôtes, à feuilleter.",
       "contact": "Une question ou une demande de réservation, et l'accès au gîte.",
       "mentions": "Les informations sur l'éditeur et l'hébergement du site.",
       "privacy": "Comment nous utilisons vos données."

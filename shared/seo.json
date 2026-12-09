@@ -59,6 +59,15 @@
         "de": "Familien und Freundesgruppen berichten von ihrem Aufenthalt im Manoir de la Champagne: herzlicher Empfang, Hofbesuch, Whirlpool und ländliche Ruhe."
       }
     },
+    "/livre-d-or": {
+      "image": "/photos/livre-dor/44.webp",
+      "title": { "fr": "Livre d'or du gîte — mots de nos hôtes", "en": "Guestbook — notes from our guests", "de": "Gästebuch — Worte unserer Gäste" },
+      "description": {
+        "fr": "Feuilletez le livre d'or du Manoir de la Champagne : 46 pages écrites à la main par les familles et amis accueillis au gîte depuis 2006.",
+        "en": "Leaf through the guestbook of the Manoir de la Champagne: 46 handwritten pages from the families and friends who have stayed since 2006.",
+        "de": "Blättern Sie im Gästebuch des Manoir de la Champagne: 46 handgeschriebene Seiten von Familien und Freunden, die seit 2006 bei uns zu Gast waren."
+      }
+    },
     "/contact": {
       "image": "/photos/porche.jpg",
       "title": { "fr": "Contact & accès", "en": "Contact & directions", "de": "Kontakt & Anfahrt" },

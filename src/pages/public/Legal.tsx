@@ -88,7 +88,7 @@ export function LegalPage({ page }: { page: "mentions" | "confidentialite" }) {
 
 const sitemapGroups = [
   { key: "discover", pages: ["/", "/le-gite", "/jardins-spa", "/region"] },
-  { key: "stay", pages: ["/tarifs", "/avis", "/contact"] },
+  { key: "stay", pages: ["/tarifs", "/avis", "/livre-d-or", "/contact"] },
   { key: "info", pages: ["/mentions-legales", "/confidentialite"] },
 ] as const;
 
@@ -99,6 +99,7 @@ const pageKeys: Record<string, string> = {
   "/region": "region",
   "/tarifs": "tarifs",
   "/avis": "avis",
+  "/livre-d-or": "guestbook",
   "/contact": "contact",
   "/mentions-legales": "mentions",
   "/confidentialite": "privacy",

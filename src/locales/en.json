@@ -25,6 +25,7 @@
     "legal": "Legal notice",
     "privacy": "Privacy policy",
     "sitemap": "Sitemap",
+    "guestbook": "Guestbook",
     "rating": "3-star holiday rental ★★★",
     "region": "Normandy, France"
   },
@@ -308,9 +309,31 @@
     "contractNote": "We will send you back your rental contract, pre-filled with these details.",
     "options": { "draps": "Bed linen hire", "serviettes": "Towel hire", "spa": "Outdoor spa (hot tub)", "chauffage": "Heating", "borne": "Electric vehicle charging", "cheval": "Horse in the paddock" }
   },
+  "guestbook": {
+    "eyebrow": "Guestbook",
+    "title": "Notes from our guests",
+    "subtitle": "{{count}} handwritten pages from our guests, since 2006",
+    "intro": "Long before online reviews, there was the notebook on the living-room table. Families, friends, cousins from far away: each left a few lines, a drawing, a thank-you. Here it is, page by page.",
+    "bookTitle": "Guestbook",
+    "blurb": "Thank you to everyone who wrote in this book.",
+    "endTitle": "To be continued…",
+    "endText": "The next page might be yours.",
+    "hint": "The book opens by itself: turn the pages by pulling the corner, clicking it or with the ← → keys. Esc closes it.",
+    "next": "Next page",
+    "prev": "Previous page",
+    "pageAlt": "Page {{n}} of the guestbook, handwritten",
+    "open": "Enlarge page {{n}}",
+    "allPages": "All the pages",
+    "toReviews": "Google and Abritel reviews",
+    "toContact": "Book your stay",
+    "bannerTitle": "Before online reviews, there was the living-room notebook",
+    "bannerText": "{{count}} handwritten pages from our guests since 2006, to leaf through like the real thing.",
+    "bannerCta": "Open the guestbook"
+  },
   "legal": {
     "mentions": "Legal notice",
     "privacy": "Privacy policy",
+    "guestbook": "Guestbook",
     "sitemap": "Sitemap",
     "eyebrow": "Information",
     "sitemapPages": "Pages",
@@ -324,6 +347,7 @@
       "region": "The Manche around the house: beaches, villages and outings.",
       "tarifs": "Prices by season, extras and the availability calendar.",
       "avis": "What our guests say.",
+      "guestbook": "Handwritten notes from our guests, to leaf through.",
       "contact": "Questions, booking requests and how to get here.",
       "mentions": "Information about the publisher and hosting of the site.",
       "privacy": "How we use your data."

@@ -25,6 +25,7 @@
     "legal": "Impressum",
     "privacy": "Datenschutz",
     "sitemap": "Sitemap",
+    "guestbook": "Gästebuch",
     "rating": "3-Sterne-Ferienunterkunft ★★★",
     "region": "Normandie, Frankreich"
   },
@@ -308,9 +309,31 @@
     "contractNote": "Wir senden Ihnen Ihren Mietvertrag mit diesen Angaben vorausgefüllt zurück.",
     "options": { "draps": "Bettwäsche", "serviettes": "Handtücher", "spa": "Whirlpool im Freien", "chauffage": "Heizpauschale", "borne": "Ladeanschluss für Elektroauto", "cheval": "Pferd auf der Weide" }
   },
+  "guestbook": {
+    "eyebrow": "Gästebuch",
+    "title": "Worte unserer Gäste",
+    "subtitle": "{{count}} handgeschriebene Seiten unserer Gäste seit 2006",
+    "intro": "Lange vor den Online-Bewertungen lag das Gästebuch auf dem Tisch im Salon. Familien, Freunde, Cousins von weit her: Jeder hat ein paar Zeilen, eine Zeichnung oder ein Dankeschön hinterlassen. Hier können Sie es Seite für Seite durchblättern.",
+    "bookTitle": "Gästebuch",
+    "blurb": "Danke an alle, die in dieses Buch geschrieben haben.",
+    "endTitle": "Fortsetzung folgt…",
+    "endText": "Vielleicht ist die nächste Seite Ihre.",
+    "hint": "Das Buch öffnet sich von selbst: Blättern Sie, indem Sie an der Ecke ziehen, darauf klicken oder die Tasten ← → nutzen. Esc schließt es.",
+    "next": "Nächste Seite",
+    "prev": "Vorherige Seite",
+    "pageAlt": "Seite {{n}} des Gästebuchs, handgeschrieben",
+    "open": "Seite {{n}} vergrößern",
+    "allPages": "Alle Seiten",
+    "toReviews": "Bewertungen auf Google und Abritel",
+    "toContact": "Aufenthalt anfragen",
+    "bannerTitle": "Vor den Online-Bewertungen gab es das Gästebuch im Salon",
+    "bannerText": "{{count}} handgeschriebene Seiten unserer Gäste seit 2006, zum Durchblättern wie das echte.",
+    "bannerCta": "Im Gästebuch blättern"
+  },
   "legal": {
     "mentions": "Impressum",
     "privacy": "Datenschutzerklärung",
+    "guestbook": "Gästebuch",
     "sitemap": "Sitemap",
     "eyebrow": "Informationen",
     "sitemapPages": "Seiten",
@@ -324,6 +347,7 @@
       "region": "Die Manche rund um das Haus: Strände, Dörfer und Ausflüge.",
       "tarifs": "Preise nach Saison, Zusatzleistungen und Belegungskalender.",
       "avis": "Was unsere Gäste sagen.",
+      "guestbook": "Handgeschriebene Worte unserer Gäste zum Durchblättern.",
       "contact": "Fragen, Buchungsanfragen und Anreise.",
       "mentions": "Angaben zum Herausgeber und Hosting der Website.",
       "privacy": "Wie wir Ihre Daten verwenden."

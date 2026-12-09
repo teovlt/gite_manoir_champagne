@@ -78,6 +78,7 @@ export function SiteFooter() {
               {tr(link.label)}
             </FooterLink>
           ))}
+          <FooterLink to="/livre-d-or">{t("footer.guestbook")}</FooterLink>
         </Column>
         <Column title={t("footer.book")}>
           <FooterLink to="/tarifs">{t("footer.pricing")}</FooterLink>

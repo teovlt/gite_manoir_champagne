@@ -311,3 +311,19 @@
   --color-stone: #6b6552;
   --color-pebble: #736c55;
 }
+
+/* Guestbook (components/site/book.tsx): the book rises onto the desk. */
+.bookshelf-rise {
+  animation: bookshelf-rise 650ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+@keyframes bookshelf-rise {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) translateY(90px) rotateX(18deg) scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bookshelf-rise {
+    animation: none;
+  }
+}
