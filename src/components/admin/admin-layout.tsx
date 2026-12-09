@@ -10,22 +10,52 @@ import { isAdmin, isDeveloper, roleLabels } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { Icon, type AdminIcon } from "./admin-ui";
 
-export const adminNav: { to: string; label: string; icon: keyof typeof AdminIcon; adminOnly?: boolean; devOnly?: boolean; hidden?: boolean }[] = [
-  { to: "/admin", label: "Tableau de bord", icon: "dashboard" },
-  { to: "/admin/demandes", label: "Demandes", icon: "inbox" },
-  { to: "/admin/calendrier", label: "Calendrier", icon: "calendar" },
-  { to: "/admin/contenu", label: "Contenu des pages", icon: "content" },
-  { to: "/admin/photos", label: "Photos & médias", icon: "photos" },
-  { to: "/admin/livre-d-or", label: "Livre d'or", icon: "content" },
-  { to: "/admin/banniere", label: "Bannière & événements", icon: "banner" },
-  { to: "/admin/tarifs", label: "Tarifs", icon: "pricing" },
-  { to: "/admin/contrat", label: "Contrat de location", icon: "content" },
-  { to: "/admin/parametres", label: "Coordonnées & carte", icon: "settings" },
-  { to: "/admin/utilisateurs", label: "Utilisateurs", icon: "users", adminOnly: true },
-  { to: "/admin/emails", label: "Modèles d'e-mails", icon: "mail", adminOnly: true },
-  { to: "/admin/compte", label: "Mon compte", icon: "user" },
-  { to: "/admin/dev", label: "Espace développeur", icon: "code", devOnly: true },
+export type AdminNavItem = { to: string; label: string; icon: keyof typeof AdminIcon; adminOnly?: boolean; devOnly?: boolean; hidden?: boolean };
+
+/** The admin menu, by theme. The guide (admin › Guide & aide) follows the same order. */
+export const adminNavGroups: { label: string | null; items: AdminNavItem[] }[] = [
+  {
+    label: null,
+    items: [
+      { to: "/admin", label: "Tableau de bord", icon: "dashboard" },
+      { to: "/admin/guide", label: "Guide & aide", icon: "help" },
+    ],
+  },
+  {
+    label: "Réservations",
+    items: [
+      { to: "/admin/demandes", label: "Demandes", icon: "inbox" },
+      { to: "/admin/calendrier", label: "Calendrier", icon: "calendar" },
+      { to: "/admin/tarifs", label: "Tarifs", icon: "pricing" },
+      { to: "/admin/contrat", label: "Contrat de location", icon: "content" },
+    ],
+  },
+  {
+    label: "Contenu & affichage",
+    items: [
+      { to: "/admin/contenu", label: "Contenu des pages", icon: "content" },
+      { to: "/admin/photos", label: "Photos & médias", icon: "photos" },
+      { to: "/admin/livre-d-or", label: "Livre d'or", icon: "content" },
+      { to: "/admin/banniere", label: "Bannière & événements", icon: "banner" },
+      { to: "/admin/parametres", label: "Coordonnées & carte", icon: "settings" },
+    ],
+  },
+  {
+    label: "Comptes & réglages",
+    items: [
+      { to: "/admin/utilisateurs", label: "Utilisateurs", icon: "users", adminOnly: true },
+      { to: "/admin/emails", label: "Modèles d'e-mails", icon: "mail", adminOnly: true },
+      { to: "/admin/compte", label: "Mon compte", icon: "user" },
+      { to: "/admin/dev", label: "Espace développeur", icon: "code", devOnly: true },
+    ],
+  },
 ];
+
+export const adminNav: AdminNavItem[] = adminNavGroups.flatMap((g) => g.items);
+
+/** Whether a user may see a screen of the menu. */
+export const canSee = (item: AdminNavItem, user: Parameters<typeof isAdmin>[0]) =>
+  !item.hidden && (!item.adminOnly || isAdmin(user)) && (!item.devOnly || isDeveloper(user));
 
 /** Fired by the developer space after a change of maintenance or access, so the banner follows. */
 export const SYSTEM_STATUS_EVENT = "admin:system-status";
@@ -97,20 +127,31 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       </div>
       <nav aria-label="Administration" className="flex flex-1 flex-col gap-0.5 py-3.5">
-        {adminNav.filter((item) => !item.hidden && (!item.adminOnly || isAdmin(user)) && (!item.devOnly || isDeveloper(user))).map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(itemClass, isActive ? "border-sage bg-charcoal text-cream" : "border-transparent text-[#B7AE93] hover:bg-charcoal/60 hover:text-cream")
-            }
-          >
-            <Icon name={item.icon} />
-            {item.label}
-          </NavLink>
-        ))}
+        {adminNavGroups.map((group) => {
+          const items = group.items.filter((item) => canSee(item, user));
+          if (!items.length) return null;
+          return (
+            <div key={group.label ?? "main"} className="flex flex-col gap-0.5">
+              {group.label && (
+                <span className="mt-4 px-[22px] pb-1.5 text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[#7F7863]">{group.label}</span>
+              )}
+              {items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    cn(itemClass, isActive ? "border-sage bg-charcoal text-cream" : "border-transparent text-[#B7AE93] hover:bg-charcoal/60 hover:text-cream")
+                  }
+                >
+                  <Icon name={item.icon} />
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-[#3F3E35] py-3.5">
         <Link to="/" target="_blank" className={cn(itemClass, "border-transparent text-[#B7AE93] hover:text-cream")}>

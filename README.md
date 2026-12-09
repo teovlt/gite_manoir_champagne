@@ -42,6 +42,7 @@ SEO : titres, descriptions et images de partage par page et par langue dans `sha
 | Modèles d'e-mails | Objet et texte de chaque e-mail envoyé (variables `{{nom}}`…, aperçu, envoi de test, retour au texte d'origine), accusé de réception en FR / EN / DE |
 | Espace développeur | Réservé au rôle **développeur** (voir plus bas) : état du serveur et de la base, sessions et journal des connexions, sauvegardes et restauration, maintenance, accès de secours, journal du serveur |
 | Mon compte | Nom, e-mail (confirmé par un lien envoyé à la nouvelle adresse), mot de passe actuel → nouveau, ou lien de réinitialisation par e-mail |
+| Guide & aide | Explication de chaque écran, parcours d'une réservation, questions fréquentes, accès rapides et coordonnées du développeur |
 
 ## Développement
 

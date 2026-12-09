@@ -169,6 +169,9 @@ export function AdminPhotos() {
   };
 
   const visible = photos.filter((p) => filter === "all" || p.section === filter);
+  // Fixed places of a page (hero, side photos…) left without a photo show a placeholder on the site.
+  const empty = photos.filter((p) => p.key && !p.url);
+  const emptySections = [...new Set(empty.map((p) => p.section))];
 
   return (
     <>
@@ -179,6 +182,30 @@ export function AdminPhotos() {
           <LangSwitch value={lang} onChange={setLang} />
         </div>
       </div>
+
+      {empty.length > 0 && (
+        <div role="status" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-clay/40 bg-[#FBEDE4] px-5 py-3.5 text-[13.5px] text-[#7A3A1F]">
+          <Icon name="alert" size={18} className="shrink-0 text-clay" />
+          <span className="flex-1">
+            <strong className="font-semibold text-[#5E2A14]">
+              {empty.length} emplacement{empty.length > 1 ? "s" : ""} sans photo
+            </strong>{" "}
+            : une image d'attente s'affiche à leur place sur le site. Cliquez sur « Ajouter une photo » dans la case vide.
+          </span>
+          <span className="flex flex-wrap gap-1.5">
+            {emptySections.map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => setFilter(sec)}
+                className="rounded-full border border-clay/40 bg-cream px-3 py-1 text-[12.5px] font-semibold text-clay hover:border-clay"
+              >
+                {sectionLabels[sec]} ({empty.filter((p) => p.section === sec).length})
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
 
       <div
         onDragOver={(e) => {

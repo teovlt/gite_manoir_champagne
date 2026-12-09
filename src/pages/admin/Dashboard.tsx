@@ -30,6 +30,7 @@ const quickActions: { to: string; label: string; icon: keyof typeof AdminIcon }[
   { to: "/admin/photos", label: "Gérer les photos", icon: "photos" },
   { to: "/admin/banniere", label: "Ajouter un événement", icon: "banner" },
   { to: "/admin/calendrier", label: "Bloquer des dates", icon: "calendar" },
+  { to: "/admin/guide", label: "Guide & aide", icon: "help" },
 ];
 
 const Stat = ({ label, value, hint, hintMuted, to }: { label: string; value: React.ReactNode; hint: string; hintMuted?: boolean; to?: string }) => {
