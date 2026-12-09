@@ -80,6 +80,7 @@ export function LivreDor() {
               blurb={t("guestbook.blurb")}
               closeOnOutside={false}
               labels={{ next: t("guestbook.next"), prev: t("guestbook.prev") }}
+              buttons
               pages={pages}
               front={
                 <div className="flex h-full flex-col items-center justify-center gap-4 text-center">

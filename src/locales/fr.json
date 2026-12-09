@@ -246,6 +246,7 @@
     "close": "Fermer",
     "total": "{{count}} avis, sur Google et Abritel",
     "hint": "Survolez une carte pour mettre en pause, cliquez sur « Lire la suite » pour l'avis complet.",
+    "hintTouch": "Faites glisser pour voir les autres avis, touchez « Lire la suite » pour l'avis complet.",
     "translatedFrom": { "fr": "Traduit du français", "en": "Traduit de l'anglais", "de": "Traduit de l'allemand", "nl": "Traduit du néerlandais" },
     "themes": {
       "eyebrow": "Au fil des avis",
@@ -318,7 +319,7 @@
     "blurb": "Merci à toutes celles et ceux qui ont écrit dans ce carnet.",
     "endTitle": "À suivre…",
     "endText": "La prochaine page sera peut-être la vôtre.",
-    "hint": "Le livre s'ouvre tout seul : tournez les pages en tirant le coin, en cliquant dessus ou avec les flèches ← → du clavier. Échap le referme.",
+    "hint": "Le livre s'ouvre tout seul : tournez les pages avec les boutons sous le livre, en tirant le coin ou avec les flèches ← → du clavier. Échap le referme.",
     "next": "Page suivante",
     "prev": "Page précédente",
     "pageAlt": "Page {{n}} du livre d'or, écrite à la main",
@@ -326,8 +327,6 @@
     "allPages": "Toutes les pages",
     "toReviews": "Les avis Google et Abritel",
     "toContact": "Réserver votre séjour",
-    "bannerTitle": "Avant les avis en ligne, il y avait le carnet du salon",
-    "bannerText": "{{count}} pages écrites à la main par nos hôtes depuis 2006, à feuilleter comme le vrai.",
     "bannerCta": "Feuilleter le livre d'or"
   },
   "legal": {

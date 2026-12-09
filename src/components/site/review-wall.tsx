@@ -161,10 +161,10 @@ export function ReviewCard({ review, compact, index = 0 }: { review: Review; com
   return (
     <figure
       className={cn(
-        "relative flex shrink-0 flex-col gap-3.5 rounded-[6px] border border-ink/[0.06] shadow-[0_1px_2px_rgba(43,42,37,0.06),0_10px_24px_-12px_rgba(43,42,37,0.25)] transition-[transform,box-shadow] duration-500 [transition-timing-function:cubic-bezier(.2,.8,.2,1)] hover:z-10 hover:-translate-y-2 hover:rotate-0 hover:scale-[1.02] hover:shadow-[0_2px_4px_rgba(43,42,37,0.06),0_28px_48px_-16px_rgba(43,42,37,0.35)]",
+        "relative flex shrink-0 flex-col gap-3 rounded-[6px] sm:gap-3.5 border border-ink/[0.06] shadow-[0_1px_2px_rgba(43,42,37,0.06),0_10px_24px_-12px_rgba(43,42,37,0.25)] transition-[transform,box-shadow] duration-500 [transition-timing-function:cubic-bezier(.2,.8,.2,1)] hover:z-10 hover:-translate-y-2 hover:rotate-0 hover:scale-[1.02] hover:shadow-[0_2px_4px_rgba(43,42,37,0.06),0_28px_48px_-16px_rgba(43,42,37,0.35)]",
         paperTones[index % paperTones.length],
         tilts[index % tilts.length],
-        compact ? "w-[300px] p-5 pt-6" : "w-[min(360px,82vw)] p-7 pt-8",
+        compact ? "w-[min(280px,76vw)] p-5 pt-6 sm:w-[300px]" : "w-[min(290px,76vw)] p-5 pt-6 sm:w-[360px] sm:p-7 sm:pt-8",
       )}
     >
       <span
@@ -176,7 +176,7 @@ export function ReviewCard({ review, compact, index = 0 }: { review: Review; com
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-5 top-1 select-none font-serif text-[96px] leading-none text-clay/15"
+        className="pointer-events-none absolute right-5 top-1 select-none font-serif text-[72px] leading-none text-clay/15 sm:text-[96px]"
       >
         ”
       </span>
@@ -185,10 +185,15 @@ export function ReviewCard({ review, compact, index = 0 }: { review: Review; com
         <SourceMark source={review.source} />
       </div>
       {review.title && !compact && (
-        <p className="relative font-serif text-[20px] font-medium italic leading-snug text-ink">{tr(review.title)}</p>
+        <p className="relative font-serif text-[17px] font-medium italic leading-snug text-ink sm:text-[20px]">{tr(review.title)}</p>
       )}
-      <blockquote className={cn("relative font-serif leading-[1.6] text-ink-soft", compact ? "text-[15px]" : "text-[16px]")}>
-        <p className={compact ? "line-clamp-4" : "line-clamp-5"}>{text}</p>
+      <blockquote
+        className={cn(
+          "relative font-serif leading-[1.6] text-ink-soft",
+          compact ? "text-[14.5px] sm:text-[15px]" : "text-[14.5px] sm:text-[16px]",
+        )}
+      >
+        <p className={compact ? "line-clamp-4" : "line-clamp-4 sm:line-clamp-5"}>{text}</p>
       </blockquote>
       {long && (
         <button
@@ -209,7 +214,8 @@ export function ReviewCard({ review, compact, index = 0 }: { review: Review; com
 /**
  * One endless row of cards. The list is rendered twice and the track slides by exactly one copy (-50%),
  * so the loop is seamless; the copy is inert so keyboard and screen-reader users meet each review once.
- * Hover or focus pauses it; with reduced motion it becomes a plain horizontal scroller.
+ * Hover or focus pauses it; on phones and with reduced motion it becomes a horizontal row swiped by hand
+ * (styles in index.css), where reading pace is the visitor's.
  */
 export function ReviewMarquee({
   reviews,
@@ -229,11 +235,21 @@ export function ReviewMarquee({
   const items = reviews.length ? Array.from({ length: Math.ceil(8 / reviews.length) }, () => reviews).flat() : [];
   const style = { "--marquee-duration": `${items.length * secondsPerCard}s` } as CSSProperties;
   const cards = (clone: boolean) => (
-    <div className="marquee-group flex shrink-0 items-center gap-7 pr-7" aria-hidden={clone || undefined} inert={clone || undefined}>
+    <div
+      className="marquee-group flex shrink-0 items-center gap-4 pr-4 sm:gap-7 sm:pr-7"
+      aria-hidden={clone || undefined}
+      inert={clone || undefined}
+    >
       {items.map((r, i) => {
         const repeat = i >= reviews.length;
         return (
-          <div key={i} className="flex" aria-hidden={(!clone && repeat) || undefined} inert={(!clone && repeat) || undefined}>
+          <div
+            key={i}
+            className="flex"
+            data-repeat={repeat || undefined}
+            aria-hidden={(!clone && repeat) || undefined}
+            inert={(!clone && repeat) || undefined}
+          >
             <ReviewCard review={r} compact={compact} index={i + offset} />
           </div>
         );

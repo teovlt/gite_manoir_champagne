@@ -1,12 +1,11 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight } from "lucide-react";
-import { Reveal } from "@/components/site/reveal";
 import { useLocalePath } from "@/lib/locale";
 import { useSiteData } from "@/providers/site-data-provider";
+import { cn } from "@/lib/utils";
 
-/** Small banner pointing to the guestbook, closing the reviews page. */
-export function GuestbookBanner() {
+/** Card pointing to the guestbook, next to the Google and Abritel scores on the reviews page. */
+export function GuestbookCard({ className }: { className?: string }) {
   const { t } = useTranslation();
   const l = useLocalePath();
   const pages = useSiteData().data.guestbook;
@@ -14,35 +13,30 @@ export function GuestbookBanner() {
   // Three pages fanned out, the first one on top.
   const thumbs = [pages[1], pages[0], pages[2]].filter(Boolean);
   return (
-    <section className="px-gutter py-14">
-      <Reveal className="mx-auto max-w-[960px]">
-        <Link
-          to={l("/livre-d-or")}
-          className="group flex flex-col items-center gap-x-10 gap-y-6 rounded-[18px] border border-line bg-sand px-[clamp(20px,4vw,40px)] py-7 transition-[border-color,box-shadow] hover:border-khaki hover:shadow-[0_10px_28px_rgba(43,42,37,0.1)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sage/50 sm:flex-row"
-        >
-          <span className="relative h-[120px] w-[150px] shrink-0" aria-hidden="true">
-            {thumbs.map((src, i) => (
-              <img
-                key={src}
-                src={src}
-                alt=""
-                loading="lazy"
-                className="absolute top-0 h-[120px] w-[86px] rounded-[3px] border border-line bg-[#f3ecdd] object-cover shadow-[0_4px_12px_rgba(43,42,37,0.14)] transition-transform duration-500 group-hover:-translate-y-1"
-                style={{ left: i * 32, rotate: `${(i - 1) * 7}deg`, zIndex: src === pages[0] ? 2 : 1 }}
-              />
-            ))}
-          </span>
-          <span className="flex flex-1 flex-col gap-1.5 text-center sm:text-left">
-            <span className="text-xs font-semibold uppercase tracking-[1px] text-clay">{t("guestbook.eyebrow")}</span>
-            <span className="font-serif text-[22px] font-medium leading-snug text-ink">{t("guestbook.bannerTitle")}</span>
-            <span className="text-[14px] text-taupe">{t("guestbook.bannerText", { count: pages.length })}</span>
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[13px] font-semibold text-cream transition-colors group-hover:bg-[#a5583a]">
-            {t("guestbook.bannerCta")}
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </span>
-        </Link>
-      </Reveal>
-    </section>
+    <Link
+      to={l("/livre-d-or")}
+      className={cn(
+        "group grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 rounded-[18px] border border-khaki text-left sm:flex sm:flex-col sm:gap-2 sm:text-center bg-[#f6efe1] px-5 py-5 text-ink shadow-[0_6px_24px_rgba(43,42,37,0.06)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_14px_30px_rgba(43,42,37,0.12)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sage/50",
+        className,
+      )}
+    >
+      <span className="relative row-span-3 h-[68px] w-[92px] shrink-0 sm:mb-1" aria-hidden="true">
+        {thumbs.map((src, i) => (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            loading="lazy"
+            className="absolute top-0 h-[68px] w-[49px] rounded-[2px] border border-line bg-[#f3ecdd] object-cover shadow-[0_3px_8px_rgba(43,42,37,0.16)] transition-transform duration-500 group-hover:-translate-y-1"
+            style={{ left: i * 21, rotate: `${(i - 1) * 7}deg`, zIndex: src === pages[0] ? 2 : 1 }}
+          />
+        ))}
+      </span>
+      <span className="font-serif text-[24px] font-medium leading-none">{t("guestbook.eyebrow")}</span>
+      <span className="text-[12.5px] leading-snug text-stone">{t("guestbook.subtitle", { count: pages.length })}</span>
+      <span className="text-[11px] font-semibold uppercase sm:mt-auto tracking-[1px] text-clay transition-colors group-hover:text-rust">
+        {t("guestbook.bannerCta")} →
+      </span>
+    </Link>
   );
 }

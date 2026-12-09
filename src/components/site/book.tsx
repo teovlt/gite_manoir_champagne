@@ -14,6 +14,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 /* ───────────── Paper: a sheet turned by one corner ───────────── */
 
@@ -228,6 +229,7 @@ export function Book({
   pages,
   closeOnOutside = true,
   labels = { next: "Next page", prev: "Previous page" },
+  buttons = false,
 }: {
   cloth: string;
   foil: string;
@@ -252,6 +254,8 @@ export function Book({
   /** Whether a click off the book shuts it (off on long pages, where taps also scroll). */
   closeOnOutside?: boolean;
   labels?: { next: string; prev: string };
+  /** Large "previous / next page" buttons under the book, for readers who won't find the corners. */
+  buttons?: boolean;
 }) {
   const wide = useSyncExternalStore(
     subscribe,
@@ -845,7 +849,14 @@ export function Book({
   const earFold =
     "absolute bottom-0 size-6 bg-[#e3d9c5] shadow-[0_0_4px_rgb(0_0_0/.2)] transition-[width,height] duration-300 ease-[cubic-bezier(0.2,0,0,1)] group-hover/ear:size-10";
 
-  return (
+  // The buttons only turn pages, they never shut the book (that is what Escape and the corners are for):
+  // "next" opens a book shut front-up, "previous" reopens one shut back-up at the end.
+  const canPrev = pos > 0;
+  const canNext = pos < last || (!open && pos === 0);
+  const navButton =
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#6b4a2f]/25 bg-cream px-3 py-2.5 text-[15px] font-semibold leading-tight sm:gap-2.5 sm:px-6 sm:py-3 sm:text-[16px] text-ink shadow-[0_4px_12px_rgba(43,42,37,0.08)] transition-[background-color,border-color,opacity] hover:border-clay hover:bg-[#fbf3e6] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sage/50 disabled:pointer-events-none disabled:opacity-35";
+
+  const book = (
     <div
       ref={boardEl}
       style={{ perspective: EYE }}
@@ -1021,5 +1032,22 @@ export function Book({
         </div>
       </div>
     </div>
+  );
+
+  if (!buttons) return book;
+  return (
+    <>
+      {book}
+      <div className="relative z-10 mx-auto mt-8 grid max-w-[440px] grid-cols-2 gap-2.5 sm:gap-5">
+        <button type="button" onClick={() => flip("prev")} disabled={!canPrev} className={navButton}>
+          <ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
+          {labels.prev}
+        </button>
+        <button type="button" onClick={() => flip("next")} disabled={!canNext} className={navButton}>
+          {labels.next}
+          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+        </button>
+      </div>
+    </>
   );
 }

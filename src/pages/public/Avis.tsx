@@ -3,7 +3,7 @@ import { Bath, CakeSlice, HeartHandshake, Leaf, Milk, Users, type LucideIcon } f
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/site/page-hero";
-import { GuestbookBanner } from "@/components/site/guestbook-banner";
+import { GuestbookCard } from "@/components/site/guestbook-banner";
 import { Reveal } from "@/components/site/reveal";
 import { usePageText, useSiteData } from "@/providers/site-data-provider";
 import { usePageMeta } from "@/lib/use-page-meta";
@@ -93,13 +93,13 @@ function SourceScore({
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="group flex flex-1 basis-[260px] flex-col items-center gap-3 rounded-[20px] border border-line-strong bg-cream px-7 py-6 text-ink shadow-[0_6px_24px_rgba(43,42,37,0.06)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_14px_30px_rgba(43,42,37,0.12)]"
+      className="group flex flex-col items-center gap-2 rounded-[18px] border border-line-strong bg-cream px-5 py-5 text-ink shadow-[0_6px_24px_rgba(43,42,37,0.06)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_14px_30px_rgba(43,42,37,0.12)]"
     >
-      <span className="flex h-9 items-center">{logo}</span>
-      <span className="font-serif text-[46px] font-medium leading-none">{score}</span>
-      <Stars value={stars} className="text-[18px]" />
-      <span className="text-[13px] text-stone">{label}</span>
-      <span className="text-[11.5px] font-semibold uppercase tracking-[1px] text-clay transition-colors group-hover:text-rust">
+      <span className="flex h-7 items-center">{logo}</span>
+      <span className="font-serif text-[32px] font-medium leading-none">{score}</span>
+      <Stars value={stars} className="text-[14px]" />
+      <span className="text-[12.5px] text-stone">{label}</span>
+      <span className="mt-auto text-[11px] font-semibold uppercase tracking-[1px] text-clay transition-colors group-hover:text-rust">
         {cta} ↗
       </span>
     </a>
@@ -140,10 +140,10 @@ export function Avis() {
         <Reveal className="mx-auto flex max-w-[860px] flex-col items-center gap-8 text-center">
           <p className="text-[15px] leading-[1.75] text-ink-soft">{text("intro")}</p>
           <p className="font-serif text-[26px] italic leading-snug text-ink">{t("avis.total", { count: reviewStats.total })}</p>
-          <div className="flex w-full flex-wrap justify-center gap-5">
+          <div className="grid w-full max-w-[760px] grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <SourceScore
               href={google.url}
-              logo={<GoogleG className="size-8" />}
+              logo={<GoogleG className="size-6" />}
               score={`${formatRating(google.rating, lang)}/5`}
               stars={google.rating}
               label={`${t("avis.reviewCount", { count: google.count })} ${t("avis.onGoogle")}`}
@@ -151,12 +151,13 @@ export function Avis() {
             />
             <SourceScore
               href={abritelUrl}
-              logo={<AbritelMark className="px-3 py-1.5 text-[13px]" />}
+              logo={<AbritelMark className="px-2.5 py-1 text-[12px]" />}
               score={`${formatRating(abritel.rating, lang).replace(/[.,]0$/, "")}/10`}
               stars={abritel.rating / 2}
               label={`${t("avis.reviewCount", { count: abritel.count })} ${t("avis.onAbritel")}`}
               cta={t("avis.seeAbritel")}
             />
+            <GuestbookCard className="col-span-2 sm:col-span-1" />
           </div>
         </Reveal>
       </section>
@@ -191,7 +192,8 @@ export function Avis() {
           <ReviewMarquee reviews={rows[0]} />
           {rows[1].length > 0 && <ReviewMarquee reviews={rows[1]} reverse offset={2} />}
         </div>
-        <p className="px-gutter mt-4 text-center text-[12.5px] text-stone">{t("avis.hint")}</p>
+        <p className="px-gutter mt-4 hidden text-center text-[12.5px] text-stone sm:block">{t("avis.hint")}</p>
+        <p className="px-gutter mt-2 text-center text-[12.5px] text-stone sm:hidden">{t("avis.hintTouch")}</p>
       </section>
 
       {featured?.title && (
@@ -212,8 +214,6 @@ export function Avis() {
           </Reveal>
         </section>
       )}
-
-      <GuestbookBanner />
 
       <section className="px-gutter flex flex-wrap items-center justify-center gap-4 bg-sand py-16 text-center">
         <Button asChild variant="clay" size="pillLg">

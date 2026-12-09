@@ -246,6 +246,7 @@
     "close": "Close",
     "total": "{{count}} reviews, on Google and Abritel",
     "hint": "Hover over a card to pause, click “Read more” for the full review.",
+    "hintTouch": "Swipe to see more reviews, tap “Read more” for the full review.",
     "translatedFrom": { "fr": "Translated from French", "en": "Translated from English", "de": "Translated from German", "nl": "Translated from Dutch" },
     "themes": {
       "eyebrow": "Review by review",
@@ -318,7 +319,7 @@
     "blurb": "Thank you to everyone who wrote in this book.",
     "endTitle": "To be continued…",
     "endText": "The next page might be yours.",
-    "hint": "The book opens by itself: turn the pages by pulling the corner, clicking it or with the ← → keys. Esc closes it.",
+    "hint": "The book opens by itself: turn the pages with the buttons below the book, by pulling the corner or with the ← → keys. Esc closes it.",
     "next": "Next page",
     "prev": "Previous page",
     "pageAlt": "Page {{n}} of the guestbook, handwritten",
@@ -326,8 +327,6 @@
     "allPages": "All the pages",
     "toReviews": "Google and Abritel reviews",
     "toContact": "Book your stay",
-    "bannerTitle": "Before online reviews, there was the living-room notebook",
-    "bannerText": "{{count}} handwritten pages from our guests since 2006, to leaf through like the real thing.",
     "bannerCta": "Open the guestbook"
   },
   "legal": {

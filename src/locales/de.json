@@ -246,6 +246,7 @@
     "close": "Schließen",
     "total": "{{count}} Bewertungen auf Google und Abritel",
     "hint": "Fahren Sie über eine Karte, um anzuhalten, und klicken Sie auf „Weiterlesen“ für die ganze Bewertung.",
+    "hintTouch": "Wischen Sie für weitere Bewertungen, tippen Sie auf „Weiterlesen“ für die ganze Bewertung.",
     "translatedFrom": { "fr": "Aus dem Französischen übersetzt", "en": "Aus dem Englischen übersetzt", "de": "Aus dem Deutschen übersetzt", "nl": "Aus dem Niederländischen übersetzt" },
     "themes": {
       "eyebrow": "Bewertung für Bewertung",
@@ -318,7 +319,7 @@
     "blurb": "Danke an alle, die in dieses Buch geschrieben haben.",
     "endTitle": "Fortsetzung folgt…",
     "endText": "Vielleicht ist die nächste Seite Ihre.",
-    "hint": "Das Buch öffnet sich von selbst: Blättern Sie, indem Sie an der Ecke ziehen, darauf klicken oder die Tasten ← → nutzen. Esc schließt es.",
+    "hint": "Das Buch öffnet sich von selbst: Blättern Sie mit den Schaltflächen unter dem Buch, indem Sie an der Ecke ziehen oder mit den Tasten ← →. Esc schließt es.",
     "next": "Nächste Seite",
     "prev": "Vorherige Seite",
     "pageAlt": "Seite {{n}} des Gästebuchs, handgeschrieben",
@@ -326,8 +327,6 @@
     "allPages": "Alle Seiten",
     "toReviews": "Bewertungen auf Google und Abritel",
     "toContact": "Aufenthalt anfragen",
-    "bannerTitle": "Vor den Online-Bewertungen gab es das Gästebuch im Salon",
-    "bannerText": "{{count}} handgeschriebene Seiten unserer Gäste seit 2006, zum Durchblättern wie das echte.",
     "bannerCta": "Im Gästebuch blättern"
   },
   "legal": {

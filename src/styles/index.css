@@ -266,6 +266,32 @@
   animation-play-state: paused;
 }
 
+/* Phones: no auto-scroll (a card crosses the screen too slowly to read comfortably); the row is swiped. */
+@media (max-width: 639px) {
+  .marquee {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: none;
+  }
+  .marquee::-webkit-scrollbar {
+    display: none;
+  }
+  .marquee-track {
+    animation: none;
+    padding-inline: 20px 4px;
+  }
+  .marquee-track > [inert],
+  .marquee-group > [data-repeat] {
+    display: none;
+  }
+  .marquee-group > * {
+    scroll-snap-align: start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-float {
     animation: none;
