@@ -7,7 +7,7 @@ import { PageHero } from "@/components/site/page-hero";
 import { Accent } from "@/components/site/ornaments";
 import { Reveal } from "@/components/site/reveal";
 import { useLightbox } from "@/components/site/lightbox";
-import { GUESTBOOK_PAGES } from "@/components/site/guestbook-banner";
+import { useSiteData } from "@/providers/site-data-provider";
 import { usePageMeta } from "@/lib/use-page-meta";
 import { useLocalePath } from "@/lib/locale";
 
@@ -35,7 +35,8 @@ export function LivreDor() {
   const [deskRef, onScreen] = useInView<HTMLDivElement>();
   usePageMeta();
 
-  const images = GUESTBOOK_PAGES.map((url, i) => ({ url, alt: t("guestbook.pageAlt", { n: i + 1 }) }));
+  const pagesUrls = useSiteData().data.guestbook;
+  const images = pagesUrls.map((url, i) => ({ url, alt: t("guestbook.pageAlt", { n: i + 1 }) }));
 
   const pages = images.map((img, i) => (
     <figure key={img.url} className="flex h-full items-center justify-center">
@@ -54,7 +55,7 @@ export function LivreDor() {
       <PageHero
         eyebrow={t("guestbook.eyebrow")}
         title={t("guestbook.title")}
-        subtitle={t("guestbook.subtitle", { count: GUESTBOOK_PAGES.length })}
+        subtitle={t("guestbook.subtitle", { count: pagesUrls.length })}
         photoSlot="accueil.hero"
         sideSlots={["gite.hero-3", "jardins.hero-2"]}
         minHeight={380}

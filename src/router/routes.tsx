@@ -27,6 +27,7 @@ const AdminCalendar = lazy(() => import("@/pages/admin/Calendar").then((m) => ({
 const AdminContent = lazy(() => import("@/pages/admin/Content").then((m) => ({ default: m.AdminContent })));
 const AdminPhotos = lazy(() => import("@/pages/admin/Photos").then((m) => ({ default: m.AdminPhotos })));
 const AdminBanner = lazy(() => import("@/pages/admin/Banner").then((m) => ({ default: m.AdminBanner })));
+const AdminGuestbook = lazy(() => import("@/pages/admin/Guestbook").then((m) => ({ default: m.AdminGuestbook })));
 const AdminPricing = lazy(() => import("@/pages/admin/Pricing").then((m) => ({ default: m.AdminPricing })));
 const AdminContract = lazy(() => import("@/pages/admin/Contract").then((m) => ({ default: m.AdminContract })));
 const AdminSettings = lazy(() => import("@/pages/admin/Settings").then((m) => ({ default: m.AdminSettings })));
@@ -85,6 +86,7 @@ export const Router = () => (
         <Route path="photos" element={<AdminPhotos />} />
         <Route path="banniere" element={<AdminBanner />} />
         <Route path="tarifs" element={<AdminPricing />} />
+        <Route path="livre-d-or" element={<AdminGuestbook />} />
         <Route path="contrat" element={<AdminContract />} />
         <Route path="parametres" element={<AdminSettings />} />
         <Route path="utilisateurs" element={<AdminUsers />} />

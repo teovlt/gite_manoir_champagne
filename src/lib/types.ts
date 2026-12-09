@@ -104,6 +104,8 @@ export interface SiteData {
   settings: SiteSettings;
   /** Conditions of the rental contract shown on the public pages (admin › Contrat). */
   contract: PublicContract;
+  /** Pages of the guestbook (image URLs), in reading order. */
+  guestbook: string[];
 }
 
 export interface PublicContract {

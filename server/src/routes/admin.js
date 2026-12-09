@@ -506,6 +506,61 @@ adminRoutes.put(
   }),
 );
 
+// ---------------------------------------------------------------- guestbook (admin › Livre d'or)
+
+const pagesWord = (n) => `${n} page${n > 1 ? "s" : ""}`;
+
+adminRoutes.get(
+  "/guestbook",
+  h(async (_req, res) => res.json(await getSetting("guestbook", []))),
+);
+
+/** New scanned pages, added at the end of the book. */
+adminRoutes.post(
+  "/guestbook",
+  upload.array("files"),
+  h(async (req, res) => {
+    if (!req.files?.length) return bad(res, "Aucune image valide (JPG, PNG ou WebP, 25 Mo max).");
+    const pages = await getSetting("guestbook", []);
+    if (pages.length + req.files.length > 300) return bad(res, "Le livre d'or est limité à 300 pages.");
+    const added = [];
+    for (const file of req.files) added.push(await storeImage(file));
+    const next = [...pages, ...added];
+    await setSetting("guestbook", next);
+    await log(req, `a ajouté ${pagesWord(added.length)} au livre d'or`);
+    res.status(201).json(next);
+  }),
+);
+
+/** New reading order: the same pages, reordered. */
+adminRoutes.put(
+  "/guestbook",
+  h(async (req, res) => {
+    const pages = await getSetting("guestbook", []);
+    const order = Array.isArray(req.body?.pages) ? req.body.pages : null;
+    const same = order && order.length === pages.length && new Set(order).size === order.length && order.every((u) => pages.includes(u));
+    if (!same) return bad(res, "La liste des pages a changé entre-temps : rechargez la page.", 409);
+    await setSetting("guestbook", order);
+    await log(req, "a changé l'ordre des pages du livre d'or");
+    res.json(order);
+  }),
+);
+
+adminRoutes.post(
+  "/guestbook/remove",
+  h(async (req, res) => {
+    const url = str(req.body?.url, 300);
+    const pages = await getSetting("guestbook", []);
+    const index = pages.indexOf(url);
+    if (index < 0) return bad(res, "Page introuvable.", 404);
+    const next = pages.filter((u) => u !== url);
+    await setSetting("guestbook", next);
+    await removeImage(url); // pages added from the admin; the original scans stay in the site files
+    await log(req, `a retiré la page ${index + 1} du livre d'or`);
+    res.json(next);
+  }),
+);
+
 // ---------------------------------------------------------------- pricing
 
 adminRoutes.get(
@@ -523,10 +578,15 @@ adminRoutes.put(
     if (error) return bad(res, error);
 
     const changes = [];
+    const isNew = (s) => !current.seasons.some((c) => c.id === s.id);
+    for (const s of next.seasons.filter(isNew)) changes.push(`nouvelle saison « ${s.name.fr} »`);
+    for (const s of current.seasons.filter((c) => !next.seasons.some((n) => n.id === c.id)))
+      changes.push(`saison « ${s.name.fr} » supprimée`);
     next.formulas.forEach((f, i) => {
       for (const s of next.seasons) {
         const was = current.formulas[i].prices?.[s.id] ?? null;
-        if (was !== f.prices[s.id]) changes.push(`${f.name.fr} (${s.name.fr}) ${euros(was)} → ${euros(f.prices[s.id])}`);
+        if (was !== f.prices[s.id] && !(isNew(s) && f.prices[s.id] === null))
+          changes.push(`${f.name.fr} (${s.name.fr}) ${euros(was)} → ${euros(f.prices[s.id])}`);
       }
     });
     next.extras.forEach((x, i) => {

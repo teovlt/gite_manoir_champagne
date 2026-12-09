@@ -34,7 +34,8 @@ SEO : titres, descriptions et images de partage par page et par langue dans `sha
 | Contenu des pages | Tous les textes, par langue, avec le français en référence |
 | Photos & médias | Glisser-déposer, remplacement, légendes par langue |
 | Bannière & événements | Événements traduits, aperçu dans chaque langue |
-| Tarifs | Prix de chaque formule par saison, dates des saisons (JJ/MM, chaque année), simulateur de séjour, suppléments, historique des changements. Le loyer du contrat en est calculé |
+| Livre d'or | Pages scannées du livre d'or : ajout (glisser-déposer), ordre de lecture (glisser ou flèches), retrait |
+| Tarifs | Prix de chaque formule par saison, saisons ajoutables (ex. Pâques) et supprimables, dates des saisons (JJ/MM, chaque année, un jour = une seule saison : les chevauchements sont refusés), alerte en haut de page pour les jours sans saison, simulateur de séjour, suppléments, historique des changements. Le loyer du contrat en est calculé ; une demande sur des jours sans saison reçoit un contrat sans loyer |
 | Contrat de location | Identité du propriétaire, classement, acompte, caution, horaires, délais et articles des conditions générales (variables `{{acompte}}`…), aperçu Word. Le contrat pré-rempli est joint à chaque demande de réservation, téléchargeable depuis Demandes (loyer, acompte et solde calculés avec la grille par saison, ou tarif convenu saisi sur la demande), et le contrat vierge depuis la page Contact |
 | Coordonnées & carte | Téléphone, adresse, lien Abritel, position GPS (recherche d'adresse ou clic sur la carte) |
 | Utilisateurs | Comptes **développeur** / **administrateur** / **éditeur** : l'admin modifie nom, e-mail, rôle et mot de passe de chacun, envoie un lien de réinitialisation ou renvoie une invitation (les comptes développeur ne sont modifiables que par un développeur) |

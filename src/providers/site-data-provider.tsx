@@ -3,6 +3,7 @@ import contentSchema from "@shared/content.json";
 import defaultPhotos from "@shared/photos.json";
 import defaultPricing from "@shared/pricing.json";
 import defaultContract from "@shared/contract.json";
+import defaultGuestbook from "@shared/guestbook.json";
 import { api } from "@/lib/api";
 import { LANGS, useLang, type Lang } from "@/lib/locale";
 import type { AvailabilityBlock, ContentPage, ContentValues, NavLink, Photo, Pricing, SiteData, SiteSettings } from "@/lib/types";
@@ -31,6 +32,7 @@ const fallback: SiteData = {
     checkIn: defaultContract.terms.checkIn,
     capacity: defaultContract.classement.capacity,
   },
+  guestbook: defaultGuestbook.pages,
 };
 
 interface SiteDataState {
@@ -49,7 +51,7 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
     try {
       const site = await api.get<SiteData | null>("/api/site");
       // A non-JSON answer (API down behind a proxy) also keeps the bundled defaults.
-      if (site) setData({ ...site, contract: site.contract ?? fallback.contract });
+      if (site) setData({ ...site, contract: site.contract ?? fallback.contract, guestbook: site.guestbook ?? fallback.guestbook });
     } catch {
       // API unreachable: keep rendering bundled defaults.
     } finally {

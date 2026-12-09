@@ -2,6 +2,7 @@ import { config } from "./config.js";
 import { renderTemplate } from "./mail-templates.js";
 import { contentSchema, getContractSettings, getSetting } from "./db.js";
 import { buildContract, contractFileName } from "./contract.js";
+import { quoteStay } from "./pricing.js";
 
 export const mailEnabled = Boolean(config.mail);
 
@@ -37,7 +38,14 @@ async function contractAttachment(r) {
 /** E-mails the owners when a booking request arrives (needs NOTIFY_EMAIL). */
 export async function notifyNewRequest(r) {
   if (!config.mail?.to) return;
+  const quote = r.kind === "question" ? null : quoteStay(await getSetting("pricing"), r.arrival, r.departure);
   const vars = {
+    // Without a season covering the dates, the contract arrives with the rent left blank.
+    loyer: !r.arrival || !r.departure
+      ? "—"
+      : quote
+        ? `${quote.total.toLocaleString("fr-FR")} € (${quote.label})`
+        : "pas de prix pour ces dates (aucune saison ne les couvre dans Admin › Tarifs) : loyer, acompte et solde à compléter dans le contrat",
     nom: r.name,
     email: r.email,
     dates: r.dates ?? "—",

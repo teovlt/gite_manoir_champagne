@@ -22,11 +22,13 @@ export const MAIL_TEMPLATES = {
       telephone: "Téléphone du visiteur",
       adresse: "Adresse postale du visiteur",
       options: "Options choisies",
+      loyer: "Loyer calculé avec la grille par saison (ou « pas de prix » si les dates ne sont dans aucune saison)",
       langue: "Langue du site utilisée (FR, EN, DE)",
       message: "Message du visiteur",
       lien_admin: "Lien vers les demandes dans l'admin",
     },
     sample: {
+      loyer: "1 380 € (Semaine · Haute saison)",
       nom: "Claire Martin",
       email: "claire.martin@example.com",
       dates: "du 12 au 19 juillet 2027",
@@ -40,7 +42,7 @@ export const MAIL_TEMPLATES = {
     defaults: {
       fr: {
         subject: "Nouvelle demande de réservation — {{nom}}",
-        body: "Nom : {{nom}}\nE-mail : {{email}}\nTéléphone : {{telephone}}\nAdresse : {{adresse}}\nDates : {{dates}}\nVoyageurs : {{voyageurs}}\nOptions : {{options}}\nLangue : {{langue}}\n\n{{message}}\n\nLe contrat de location pré-rempli est joint à cet e-mail (fichier Word) : complétez le loyer et l'acompte, puis envoyez-le au visiteur.\n\nRépondez directement à cet e-mail, ou gérez la demande sur {{lien_admin}}",
+        body: "Nom : {{nom}}\nE-mail : {{email}}\nTéléphone : {{telephone}}\nAdresse : {{adresse}}\nDates : {{dates}}\nVoyageurs : {{voyageurs}}\nOptions : {{options}}\nLoyer : {{loyer}}\nLangue : {{langue}}\n\n{{message}}\n\nLe contrat de location pré-rempli est joint à cet e-mail (fichier Word) : relisez-le, puis envoyez-le au visiteur.\n\nRépondez directement à cet e-mail, ou gérez la demande sur {{lien_admin}}",
       },
     },
   },

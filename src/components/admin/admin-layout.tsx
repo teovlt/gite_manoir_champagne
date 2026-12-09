@@ -16,6 +16,7 @@ export const adminNav: { to: string; label: string; icon: keyof typeof AdminIcon
   { to: "/admin/calendrier", label: "Calendrier", icon: "calendar" },
   { to: "/admin/contenu", label: "Contenu des pages", icon: "content" },
   { to: "/admin/photos", label: "Photos & médias", icon: "photos" },
+  { to: "/admin/livre-d-or", label: "Livre d'or", icon: "content" },
   { to: "/admin/banniere", label: "Bannière & événements", icon: "banner" },
   { to: "/admin/tarifs", label: "Tarifs", icon: "pricing" },
   { to: "/admin/contrat", label: "Contrat de location", icon: "content" },

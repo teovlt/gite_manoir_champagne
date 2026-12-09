@@ -175,6 +175,8 @@ export async function seed() {
     bannerEnabled: true,
     site: contentSchema.settings,
     icalUrls: [],
+    // Pages of the guestbook, in reading order (admin › Livre d'or).
+    guestbook: readShared("guestbook.json").pages,
   };
   for (const [key, value] of Object.entries(defaults)) {
     await col.settings.updateOne({ _id: key }, { $setOnInsert: { value } }, { upsert: true });

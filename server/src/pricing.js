@@ -35,40 +35,53 @@ export function upgradeLegacy(stored, defaults) {
   };
 }
 
+export const MAX_SEASONS = 12;
+const SEASON_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
 /**
- * Validates a pricing sent by the admin over the current one: ids, names and durations stay those of
- * `current`; prices, season dates and notes come from `input`. Returns { value } or { error }.
+ * Validates a pricing sent by the admin over the current one. Formula ids, names and durations and the
+ * extras stay those of `current`; the list of seasons (added, renamed, removed), their dates, notes and
+ * every price come from `input`. Returns { value } or { error }.
  */
 export function normalizePricing(input, current) {
   const byId = (list) => new Map((Array.isArray(list) ? list : []).map((x) => [x?.id, x]));
   const formulas = byId(input?.formulas);
-  const seasons = byId(input?.seasons);
   const extras = byId(input?.extras);
   const errors = [];
 
-  const nextSeasons = current.seasons.map((s) => {
-    const u = seasons.get(s.id);
-    if (!u) return s;
-    const ranges = (Array.isArray(u.ranges) ? u.ranges : [])
+  const sentSeasons = Array.isArray(input?.seasons) ? input.seasons : current.seasons;
+  if (!sentSeasons.length) return { error: "Il faut au moins une saison." };
+  if (sentSeasons.length > MAX_SEASONS) return { error: `${MAX_SEASONS} saisons au maximum.` };
+  const ids = new Set();
+  const nextSeasons = sentSeasons.map((u, i) => {
+    const was = current.seasons.find((s) => s.id === u?.id);
+    let id = typeof u?.id === "string" && SEASON_ID.test(u.id) ? u.id : `saison-${i + 1}`;
+    while (ids.has(id)) id = `${id}-${i + 1}`;
+    ids.add(id);
+    const name = translatedText(u?.name ?? was?.name, 60);
+    if (!name.fr) errors.push(`La saison n° ${i + 1} n'a pas de nom (FR).`);
+    const label = name.fr || `n° ${i + 1}`;
+    const ranges = (Array.isArray(u?.ranges) ? u.ranges : [])
       .map((r) => ({ from: text(r?.from, 5), to: text(r?.to, 5) }))
       .filter((r) => r.from || r.to)
       .slice(0, 8);
-    if (ranges.some((r) => !MMDD.test(r.from) || !MMDD.test(r.to))) errors.push(`Dates invalides pour « ${s.name.fr} ».`);
-    return { ...s, ranges, note: translatedText(u.note, 200) };
+    if (ranges.some((r) => !MMDD.test(r.from) || !MMDD.test(r.to))) errors.push(`Dates invalides pour « ${label} ».`);
+    return { id, name, ranges, note: translatedText(u?.note, 200), sentId: u?.id };
   });
 
   const nextFormulas = current.formulas.map((f) => {
     const u = formulas.get(f.id);
-    if (!u) return f;
     const prices = Object.fromEntries(
-      current.seasons.map((s) => {
-        const p = money(u.prices?.[s.id]);
+      nextSeasons.map((s) => {
+        // A formula left out of the request keeps its prices.
+        const p = u ? money(u.prices?.[s.sentId]) : (f.prices?.[s.id] ?? null);
         if (p === undefined) errors.push(`Prix invalide : ${f.name.fr}, ${s.name.fr}.`);
         return [s.id, p ?? null];
       }),
     );
     return { ...f, prices };
   });
+  for (const s of nextSeasons) delete s.sentId;
 
   const nextExtras = current.extras.map((x) => {
     const p = extras.has(x.id) ? money(extras.get(x.id).price) : x.price;
@@ -99,12 +112,19 @@ const inRange = (mmdd, r) => {
   return a <= b ? x >= a && x <= b : x >= a || x <= b;
 };
 
-/** First error found when two seasons share a day, or null. */
+/** First error found when two periods share a day (a day can only have one price), or null. */
 function overlaps(seasons) {
+  const periods = seasons.flatMap((s) => s.ranges.filter((r) => MMDD.test(r.from) && MMDD.test(r.to)).map((r) => ({ s, r })));
   for (let d = 0; d < 365; d++) {
     const date = new Date(Date.UTC(2001, 0, 1 + d)).toISOString().slice(5, 10);
-    const hit = seasons.filter((s) => s.ranges.some((r) => MMDD.test(r.from) && MMDD.test(r.to) && inRange(date, r)));
-    if (hit.length > 1) return `« ${hit[0].name.fr} » et « ${hit[1].name.fr} » se chevauchent (le ${date.split("-").reverse().join("/")}).`;
+    const hit = periods.filter((p) => inRange(date, p.r));
+    if (hit.length > 1) {
+      const day = date.split("-").reverse().join("/");
+      const [a, b] = hit;
+      return a.s === b.s
+        ? `Deux périodes de « ${a.s.name.fr} » se chevauchent (le ${day}).`
+        : `Le ${day} a déjà un prix : il est dans « ${a.s.name.fr} » et dans « ${b.s.name.fr} ». Raccourcissez l'une des deux périodes.`;
+    }
   }
   return null;
 }

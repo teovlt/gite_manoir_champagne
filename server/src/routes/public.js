@@ -34,7 +34,7 @@ export async function contentOverrides() {
 publicRoutes.get(
   "/site",
   h(async (_req, res) => {
-    const [content, navLinks, photos, pricing, banner, site, contract] = await Promise.all([
+    const [content, navLinks, photos, pricing, banner, site, contract, guestbook] = await Promise.all([
       contentOverrides(),
       getSetting("navLinks", contentSchema.navLinks),
       col.photos.find().sort({ sort: 1, _id: 1 }).toArray(),
@@ -42,9 +42,10 @@ publicRoutes.get(
       currentBanner(),
       getSetting("site", contentSchema.settings),
       getContractSettings(),
+      getSetting("guestbook", []),
     ]);
     res.setHeader("Cache-Control", "no-cache");
-    res.json({ content, navLinks, photos: photos.map(toPhoto), pricing, banner, settings: site, contract: publicContract(contract) });
+    res.json({ content, navLinks, photos: photos.map(toPhoto), pricing, banner, settings: site, contract: publicContract(contract), guestbook });
   }),
 );
 

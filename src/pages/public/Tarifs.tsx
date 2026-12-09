@@ -19,6 +19,8 @@ export function Tarifs() {
   const text = usePageText("tarifs");
   const { pricing } = useSiteData().data;
   const blocks = useAvailability();
+  // A season added in the admin shows once it has dates.
+  const seasons = pricing.seasons.filter((s) => s.ranges.length > 0);
   const spaPrices = pricing.extras.filter((x) => x.id.startsWith("spa"));
   const extras = pricing.extras.filter((x) => !x.id.startsWith("spa"));
   const navigate = useNavigate();
@@ -67,7 +69,7 @@ export function Tarifs() {
               <thead>
                 <tr className="bg-wheat text-ink">
                   <th className="px-5 py-3.5 font-semibold">{t("tarifs.formula")}</th>
-                  {pricing.seasons.map((s) => (
+                  {seasons.map((s) => (
                     <th key={s.id} className="px-4 py-3.5 text-right font-semibold">
                       {tr(s.name)}
                     </th>
@@ -81,7 +83,7 @@ export function Tarifs() {
                       <span className="font-semibold">{tr(f.name)}</span>
                       <span className="block text-[12.5px] text-stone">{tr(f.duration)}</span>
                     </td>
-                    {pricing.seasons.map((s) => {
+                    {seasons.map((s) => {
                       const p = f.prices[s.id];
                       return (
                         <td key={s.id} className="whitespace-nowrap px-4 py-3.5 text-right text-ink-soft">
@@ -103,7 +105,7 @@ export function Tarifs() {
           <p className="mt-4 text-[13px] text-stone">{text("gridNote")}</p>
 
           <div className="mt-7 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
-            {pricing.seasons.map((s, i) => (
+            {seasons.map((s, i) => (
               <Reveal key={s.id} delay={i * 70} className="rounded-[14px] border border-line px-5 py-4">
                 <span className="text-xs font-semibold uppercase tracking-[0.5px] text-clay">{tr(s.name)}</span>
                 <ul className="mt-1.5 text-[13px] text-ink-soft">
