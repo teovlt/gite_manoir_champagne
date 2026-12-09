@@ -34,8 +34,8 @@ SEO : titres, descriptions et images de partage par page et par langue dans `sha
 | Contenu des pages | Tous les textes, par langue, avec le français en référence |
 | Photos & médias | Glisser-déposer, remplacement, légendes par langue |
 | Bannière & événements | Événements traduits, aperçu dans chaque langue |
-| Tarifs | Prix, saisons (par langue), suppléments, historique des changements |
-| Contrat de location | Identité du propriétaire, classement, acompte, caution, horaires, délais et articles des conditions générales (variables `{{acompte}}`…), aperçu Word. Le contrat pré-rempli est joint à chaque demande de réservation, téléchargeable depuis Demandes, et le contrat vierge depuis la page Contact |
+| Tarifs | Prix de chaque formule par saison, dates des saisons (JJ/MM, chaque année), simulateur de séjour, suppléments, historique des changements. Le loyer du contrat en est calculé |
+| Contrat de location | Identité du propriétaire, classement, acompte, caution, horaires, délais et articles des conditions générales (variables `{{acompte}}`…), aperçu Word. Le contrat pré-rempli est joint à chaque demande de réservation, téléchargeable depuis Demandes (loyer, acompte et solde calculés avec la grille par saison, ou tarif convenu saisi sur la demande), et le contrat vierge depuis la page Contact |
 | Coordonnées & carte | Téléphone, adresse, lien Abritel, position GPS (recherche d'adresse ou clic sur la carte) |
 | Utilisateurs | Comptes **développeur** / **administrateur** / **éditeur** : l'admin modifie nom, e-mail, rôle et mot de passe de chacun, envoie un lien de réinitialisation ou renvoie une invitation (les comptes développeur ne sont modifiables que par un développeur) |
 | Modèles d'e-mails | Objet et texte de chaque e-mail envoyé (variables `{{nom}}`…, aperçu, envoi de test, retour au texte d'origine), accusé de réception en FR / EN / DE |
@@ -193,7 +193,7 @@ mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 - SIRET, directeur de publication et hébergeur (Mentions légales)
 - Itinéraires « en voiture » / « en train » (Contact)
 - Photos de la région, du spa, du jardin nord et des propriétaires (Photos & médias)
-- Calendrier des saisons à confirmer (Tarifs)
+- Calendrier des saisons à confirmer, et prix moyenne saison de la semaine (880 €) et du week-end 3 nuits (730 €), estimés (Tarifs)
 
 ## Scripts
 

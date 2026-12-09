@@ -15,11 +15,12 @@ import {
   VerticalAlign,
   WidthType,
 } from "docx";
+import { quoteStay } from "./pricing.js";
 
 /**
  * Contrat de location saisonnière (Word), rempli avec une demande de réservation du site.
- * Sans demande, on obtient le contrat vierge. Le loyer reste à compléter par les propriétaires :
- * il dépend de la saison, que le site ne sait pas déduire des dates.
+ * Sans demande, on obtient le contrat vierge. Le loyer vient de la grille par saison (admin › Tarifs),
+ * ou du montant fixé par les propriétaires sur la demande ; acompte, solde et total en découlent.
  */
 
 /** Hour as written in a French contract: 16 → "16 h". */
@@ -294,7 +295,7 @@ function arrivalLines(pricing, q, capacity) {
     );
   }
 
-  return { lines, total: q ? `${euro(total)}${variable ? " +" : ""}` : BLANK };
+  return { lines, sum: total, variable, total: q ? `${euro(total)}${variable ? " +" : ""}` : BLANK };
 }
 
 function signatures(owner) {
@@ -359,6 +360,15 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
           options: Array.isArray(request.options) ? request.options : [],
         }
       : null;
+  // Rent: set by the owners on the request, otherwise worked out from the price list.
+  const quote = q ? quoteStay(pricing, request.arrival, request.departure) : null;
+  const rent = q ? (typeof request.rent === "number" ? request.rent : (quote?.total ?? null)) : null;
+  const rentLabel = typeof request?.rent === "number" ? "tarif convenu" : (quote?.label ?? "selon la période");
+  const deposit = rent === null ? null : Math.round(rent * cs.terms.depositPercent) / 100;
+  const balanceDate = q
+    ? isoToFr(new Date(Date.parse(`${request.arrival}T12:00:00Z`) - cs.terms.balanceDays * 86400000).toISOString().slice(0, 10))
+    : "";
+  const amount = (n) => (n === null ? BLANK : euro(n));
   const dots = "…………………………………………………………";
   const v = (value, blank = dots) => (value ? r(value) : r(blank));
 
@@ -477,29 +487,38 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
       band("A.  HÉBERGEMENT", "réglé avant l'arrivée"),
       line(
         [b("Loyer de l'hébergement"), r(` pour ${q ? q.nights : "____"} nuit${q?.nights === 1 ? "" : "s"}`)],
-        "selon la période",
+        rentLabel,
         "1 séjour",
-        BLANK,
+        amount(rent),
         { bold: true },
       ),
       line(
         [r("   ↳ "), b(`Acompte de ${vars.acompte} du loyer`, { color: TERRA }), r(" – à la réservation")],
         `${vars.acompte} du loyer`,
         "—",
-        BLANK,
+        amount(deposit),
         {
           fill: CREAM,
           bold: true,
         },
       ),
-      line([r("   ↳ "), b("Solde du loyer"), r(` – avant le ${DATE_BLANK}`)], "loyer − acompte", "—", BLANK, { fill: CREAM, bold: true }),
+      line(
+        [r("   ↳ "), b("Solde du loyer"), r(` – avant le ${balanceDate || DATE_BLANK}`)],
+        "loyer − acompte",
+        "—",
+        amount(rent === null ? null : Math.round((rent - deposit) * 100) / 100),
+        { fill: CREAM, bold: true },
+      ),
       band("B.  FORFAITS, OPTIONS ET TAXE", "réglés sur place, à l'arrivée au gîte"),
       ...arrival.lines.map((l) => line(l.label, l.tarif, l.qty, l.amount)),
       line([b("Total à régler à l'arrivée (B)")], "", "", arrival.total, { fill: CREAM, bold: true }),
       new TableRow({
         children: [
           cell([b("COÛT TOTAL DU SÉJOUR  (A + B)", { color: "FFFFFF", characterSpacing: 10 })], C[0] + C[1] + C[2], { span: 3, fill: INK }),
-          cell([b(BLANK, { color: "FFFFFF" })], C[3], { fill: INK, align: AlignmentType.RIGHT }),
+          cell([b(rent === null ? BLANK : `${euro(rent + arrival.sum)}${arrival.variable ? " +" : ""}`, { color: "FFFFFF" })], C[3], {
+            fill: INK,
+            align: AlignmentType.RIGHT,
+          }),
         ],
       }),
     ],
@@ -518,7 +537,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
       r("Cette proposition est valable jusqu'au "),
       b(DATE_BLANK),
       r(". Pour réserver, retournez avant cette date un exemplaire signé sur les 2 pages (courrier ou scan par e-mail) et l'acompte de "),
-      b(BLANK),
+      b(amount(deposit)),
       r(` ${fill(cs.terms.paymentMethods)}. Passé cette date, la proposition est caduque.`),
     ],
     { alignment: AlignmentType.JUSTIFIED },

@@ -4,67 +4,55 @@
       "id": "semaine",
       "name": {"fr": "Semaine", "en": "Week", "de": "Woche"},
       "duration": {"fr": "Samedi 16h → samedi suivant 10h", "en": "Saturday 4 pm → following Saturday 10 am", "de": "Samstag 16 Uhr → folgender Samstag 10 Uhr"},
-      "low": 780,
-      "high": 1380
+      "nights": 7,
+      "prices": {"basse": 780, "moyenne": 880, "haute": 1380, "noel": 1380}
     },
     {
       "id": "weekend-2",
       "name": {"fr": "Week-end · 2 nuits", "en": "Weekend · 2 nights", "de": "Wochenende · 2 Nächte"},
       "duration": {"fr": "Vendredi 16h → dimanche 18h", "en": "Friday 4 pm → Sunday 6 pm", "de": "Freitag 16 Uhr → Sonntag 18 Uhr"},
-      "low": 380,
-      "high": 480
+      "nights": 2,
+      "prices": {"basse": 380, "moyenne": 480, "haute": null, "noel": null}
     },
     {
       "id": "weekend-3",
       "name": {"fr": "Week-end · 3 nuits", "en": "Weekend · 3 nights", "de": "Wochenende · 3 Nächte"},
       "duration": {"fr": "Vendredi 16h → lundi (pont)", "en": "Friday 4 pm → Monday (bank holiday)", "de": "Freitag 16 Uhr → Montag (Brückentag)"},
-      "low": 580,
-      "high": 980
+      "nights": 3,
+      "prices": {"basse": 580, "moyenne": 730, "haute": null, "noel": 980}
     },
     {
       "id": "midweek",
       "name": {"fr": "Mid-week · 4 nuits", "en": "Midweek · 4 nights", "de": "Unter der Woche · 4 Nächte"},
       "duration": {"fr": "Lundi 16h → vendredi 10h", "en": "Monday 4 pm → Friday 10 am", "de": "Montag 16 Uhr → Freitag 10 Uhr"},
-      "low": 680,
-      "high": 780
+      "nights": 4,
+      "prices": {"basse": 680, "moyenne": 780, "haute": null, "noel": null}
     }
   ],
   "seasons": [
     {
       "id": "basse",
       "name": {"fr": "Basse saison", "en": "Low season", "de": "Nebensaison"},
-      "periods": {
-        "fr": "Du 2 janvier au 25 mars et du 31 octobre au 17 décembre",
-        "en": "2 January to 25 March and 31 October to 17 December",
-        "de": "2. Januar bis 25. März und 31. Oktober bis 17. Dezember"
-      }
+      "ranges": [{"from": "01-02", "to": "03-25"}, {"from": "10-31", "to": "12-17"}],
+      "note": {"fr": "", "en": "", "de": ""}
     },
     {
       "id": "moyenne",
       "name": {"fr": "Moyenne saison", "en": "Mid season", "de": "Zwischensaison"},
-      "periods": {
-        "fr": "Du 26 mars au 2 juillet et du 28 août au 30 octobre. 7 nuits minimum pendant les vacances scolaires",
-        "en": "26 March to 2 July and 28 August to 30 October. 7 nights minimum during school holidays",
-        "de": "26. März bis 2. Juli und 28. August bis 30. Oktober. Mindestens 7 Nächte in den Schulferien"
-      }
+      "ranges": [{"from": "03-26", "to": "07-02"}, {"from": "08-28", "to": "10-30"}],
+      "note": {"fr": "7 nuits minimum pendant les vacances scolaires", "en": "7 nights minimum during school holidays", "de": "Mindestens 7 Nächte in den Schulferien"}
     },
     {
       "id": "haute",
       "name": {"fr": "Haute saison", "en": "High season", "de": "Hochsaison"},
-      "periods": {
-        "fr": "Du 3 juillet au 27 août, 7 nuits minimum",
-        "en": "3 July to 27 August, 7 nights minimum",
-        "de": "3. Juli bis 27. August, mindestens 7 Nächte"
-      }
+      "ranges": [{"from": "07-03", "to": "08-27"}],
+      "note": {"fr": "7 nuits minimum", "en": "7 nights minimum", "de": "Mindestens 7 Nächte"}
     },
     {
       "id": "noel",
       "name": {"fr": "Noël & Jour de l'an", "en": "Christmas & New Year", "de": "Weihnachten & Neujahr"},
-      "periods": {
-        "fr": "3 nuits minimum : 980 € les 3 nuits ou 1 380 € la semaine",
-        "en": "3 nights minimum: €980 for 3 nights or €1,380 for the week",
-        "de": "Mindestens 3 Nächte: 980 € für 3 Nächte oder 1.380 € pro Woche"
-      }
+      "ranges": [{"from": "12-18", "to": "01-01"}],
+      "note": {"fr": "3 nuits minimum", "en": "3 nights minimum", "de": "Mindestens 3 Nächte"}
     }
   ],
   "extras": [

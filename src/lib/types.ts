@@ -14,14 +14,31 @@ export interface Formula {
   id: string;
   name: Translated;
   duration: Translated;
-  low: number;
-  high: number;
+  /** Length of the stay, used to work out the rent of a stay (7 = week). */
+  nights: number;
+  /** Price per season id; null when the formula is not offered that season. */
+  prices: Record<string, number | null>;
+}
+
+/** Day and month, the same every year: "07-03". */
+export interface SeasonRange {
+  from: string;
+  to: string;
 }
 
 export interface Season {
   id: string;
   name: Translated;
-  periods: Translated;
+  /** Inclusive; a range may run over New Year (18 December → 1 January). */
+  ranges: SeasonRange[];
+  /** Minimum stay or other rule, shown under the dates. */
+  note: Translated;
+}
+
+/** Rent of a stay worked out from the price list (admin). */
+export interface StayQuote {
+  total: number;
+  label: string;
 }
 
 export interface Extra {
@@ -140,6 +157,9 @@ export interface BookingRequest {
   note?: string;
   status: RequestStatus;
   blockId?: string | null;
+  /** Rent set by the owners for the contract; otherwise `quote` is used. */
+  rent?: number | null;
+  quote?: StayQuote | null;
   createdAt: string;
 }
 

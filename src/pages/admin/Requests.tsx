@@ -36,6 +36,75 @@ const questionSubject = {
   de: "Ihre Nachricht an das Manoir de la Champagne",
 } as Record<string, string>;
 
+/** Rent written in the contract: from the price list, or the amount agreed with the guest. */
+function RentField({ r, onChange }: { r: BookingRequest; onChange: () => void }) {
+  const custom = typeof r.rent === "number";
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(custom ? String(r.rent) : String(r.quote?.total ?? ""));
+  const [busy, setBusy] = useState(false);
+
+  const save = async (rent: string | null) => {
+    setBusy(true);
+    try {
+      await api.patch(`/api/admin/requests/${r.id}/rent`, { rent });
+      toast.success(rent === null ? "Loyer de la grille rétabli." : "Loyer enregistré : il figure dans le contrat.");
+      setEditing(false);
+      onChange();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (editing)
+    return (
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(value);
+        }}
+      >
+        <input
+          autoFocus
+          inputMode="decimal"
+          aria-label="Loyer du séjour en euros"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="w-[96px] rounded-lg border border-line-strong bg-cream px-2 py-1 text-right text-[13px] outline-none focus-visible:border-sage-dark"
+        />
+        €
+        <button type="submit" disabled={busy} className="font-semibold text-clay disabled:opacity-50">
+          OK
+        </button>
+        <button type="button" onClick={() => setEditing(false)} className="text-stone hover:text-ink">
+          Annuler
+        </button>
+      </form>
+    );
+
+  const amount = custom ? r.rent! : r.quote?.total;
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2">
+      {amount !== undefined ? (
+        <strong className="font-semibold">{amount.toLocaleString("fr-FR")} €</strong>
+      ) : (
+        <span className="text-clay">pas de prix pour ces dates</span>
+      )}
+      <span className="text-stone">{custom ? "tarif convenu" : r.quote?.label}</span>
+      <button type="button" onClick={() => setEditing(true)} className="font-semibold text-clay hover:text-[#8A3B22]">
+        Modifier
+      </button>
+      {custom && (
+        <button type="button" disabled={busy} onClick={() => save(null)} className="text-stone hover:text-ink">
+          Revenir à la grille
+        </button>
+      )}
+    </span>
+  );
+}
+
 function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void }) {
   const confirm = useConfirm();
   const [note, setNote] = useState(r.note ?? "");
@@ -62,7 +131,15 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
   };
 
   const remove = async () => {
-    if (!(await confirm({ title: question ? "Supprimer la question ?" : "Supprimer la demande ?", message: `${question ? "La question" : "La demande"} de ${r.name} sera supprimée définitivement.`, confirmLabel: "Supprimer", danger: true }))) return;
+    if (
+      !(await confirm({
+        title: question ? "Supprimer la question ?" : "Supprimer la demande ?",
+        message: `${question ? "La question" : "La demande"} de ${r.name} sera supprimée définitivement.`,
+        confirmLabel: "Supprimer",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api.delete(`/api/admin/requests/${r.id}`);
       toast.success("Demande supprimée.");
@@ -101,6 +178,14 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
             <dd>{r.arrival && r.departure ? formatPeriodShort(r.arrival, r.departure) : r.dates || "—"}</dd>
             <dt className="text-stone">Voyageurs</dt>
             <dd>{guestsLabel(r)}</dd>
+            {r.arrival && r.departure && (
+              <>
+                <dt className="text-stone">Loyer</dt>
+                <dd>
+                  <RentField key={`${r.rent}-${r.quote?.total}`} r={r} onChange={onChange} />
+                </dd>
+              </>
+            )}
             {r.phone && (
               <>
                 <dt className="text-stone">Téléphone</dt>
@@ -193,7 +278,7 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
             href={`/api/admin/requests/${r.id}/contract`}
             download
             className={cn(btn, "border-line-strong text-umber hover:text-ink")}
-            title="Contrat Word pré-rempli avec cette demande : complétez le loyer et l'acompte, puis envoyez-le au visiteur."
+            title="Contrat Word pré-rempli avec cette demande (loyer, acompte et solde compris) : relisez-le, puis envoyez-le au visiteur."
           >
             Contrat pré-rempli
           </a>
@@ -232,9 +317,9 @@ export function AdminRequests() {
       <PillTabs label="Filtrer les demandes" items={filters} value={filter} onChange={setFilter} className="mb-6" />
       <p className="mb-6 text-[13px] text-stone">
         Confirmer un séjour bloque automatiquement ses dates dans le calendrier public. Le visiteur reçoit un accusé de réception dès
-        l'envoi de sa demande (si l'envoi d'e-mails est configuré). « Contrat pré-rempli » télécharge le contrat de location (Word) avec
-        les coordonnées, les dates, les voyageurs et les options de la demande : il ne reste qu'à compléter le loyer et l'acompte. Il est
-        aussi joint à l'e-mail de nouvelle demande. Un{" "}
+        l'envoi de sa demande (si l'envoi d'e-mails est configuré). « Contrat pré-rempli » télécharge le contrat de location (Word) avec les
+        coordonnées, les dates, les voyageurs, les options et le loyer de la demande. Le loyer vient de la grille par saison (page Tarifs) ;
+        « Modifier » permet d'écrire un tarif convenu avec le visiteur. Le contrat est aussi joint à l'e-mail de nouvelle demande. Un{" "}
         <a href="/api/admin/contract" download className="font-semibold text-clay">
           contrat vierge
         </a>{" "}

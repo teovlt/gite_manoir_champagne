@@ -6,7 +6,7 @@ import { CalendarLegend, RangeCalendar, useRangeLabel, type Range } from "@/comp
 import { fieldLabelClass } from "@/components/site/form-controls";
 import { useSiteData } from "@/providers/site-data-provider";
 import { intlLocale, useLang } from "@/lib/locale";
-import { parseDate } from "@/lib/format";
+import { lowestPrice, parseDate } from "@/lib/format";
 import type { AvailabilityBlock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -234,5 +234,9 @@ export function GuestFields({
 /** Cheapest formula, to show "stays from …" without opening the pricing page. */
 export function useCheapestFormula() {
   const { formulas } = useSiteData().data.pricing;
-  return formulas.length ? formulas.reduce((a, b) => (b.low < a.low ? b : a)) : null;
+  const priced = formulas.flatMap((f) => {
+    const low = lowestPrice(f);
+    return low === null ? [] : [{ ...f, low }];
+  });
+  return priced.length ? priced.reduce((a, b) => (b.low < a.low ? b : a)) : null;
 }

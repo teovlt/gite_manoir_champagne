@@ -8,7 +8,7 @@ import { AvailabilityCalendar } from "@/components/site/availability-calendar";
 import { contactUrl } from "@/components/site/form-controls";
 import { useAvailability, usePageText, useSiteData } from "@/providers/site-data-provider";
 import { usePageMeta } from "@/lib/use-page-meta";
-import { formatPrice, lines } from "@/lib/format";
+import { formatPrice, formatSeasonRange, lines } from "@/lib/format";
 import { useLang, useTr } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -63,22 +63,38 @@ export function Tarifs() {
           <h2 className="mb-3 font-serif text-[26px] font-medium">{t("tarifs.grid")}</h2>
           <Accent className="mb-5" />
           <Reveal className="overflow-x-auto rounded-[14px] border border-line">
-            <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
               <thead>
                 <tr className="bg-wheat text-ink">
                   <th className="px-5 py-3.5 font-semibold">{t("tarifs.formula")}</th>
-                  <th className="px-5 py-3.5 font-semibold">{t("tarifs.duration")}</th>
-                  <th className="px-5 py-3.5 font-semibold">{t("tarifs.price")}</th>
+                  {pricing.seasons.map((s) => (
+                    <th key={s.id} className="px-4 py-3.5 text-right font-semibold">
+                      {tr(s.name)}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {pricing.formulas.map((f, i) => (
                   <tr key={f.id} className={cn("border-t border-line transition-colors hover:bg-wheat/50", i % 2 === 1 && "bg-sand")}>
-                    <td className="px-5 py-3.5 font-semibold">{tr(f.name)}</td>
-                    <td className="px-5 py-3.5 text-ink-soft">{tr(f.duration)}</td>
-                    <td className="px-5 py-3.5 text-ink-soft">
-                      {t("tarifs.range", { low: formatPrice(f.low, lang), high: formatPrice(f.high, lang) })}
+                    <td className="px-5 py-3.5">
+                      <span className="font-semibold">{tr(f.name)}</span>
+                      <span className="block text-[12.5px] text-stone">{tr(f.duration)}</span>
                     </td>
+                    {pricing.seasons.map((s) => {
+                      const p = f.prices[s.id];
+                      return (
+                        <td key={s.id} className="whitespace-nowrap px-4 py-3.5 text-right text-ink-soft">
+                          {typeof p === "number" ? (
+                            <strong className="font-serif text-[16px] font-semibold text-ink">{formatPrice(p, lang)}</strong>
+                          ) : (
+                            <span className="text-stone" title={t("tarifs.notOffered")}>
+                              —<span className="sr-only"> {t("tarifs.notOffered")}</span>
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
@@ -90,7 +106,12 @@ export function Tarifs() {
             {pricing.seasons.map((s, i) => (
               <Reveal key={s.id} delay={i * 70} className="rounded-[14px] border border-line px-5 py-4">
                 <span className="text-xs font-semibold uppercase tracking-[0.5px] text-clay">{tr(s.name)}</span>
-                <p className="mt-1.5 text-[13px] text-ink-soft">{tr(s.periods)}</p>
+                <ul className="mt-1.5 text-[13px] text-ink-soft">
+                  {s.ranges.map((r) => (
+                    <li key={`${r.from}-${r.to}`}>{formatSeasonRange(r, lang)}</li>
+                  ))}
+                </ul>
+                {tr(s.note) && <p className="mt-1 text-[12.5px] text-stone">{tr(s.note)}</p>}
               </Reveal>
             ))}
           </div>

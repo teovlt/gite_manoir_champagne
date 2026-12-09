@@ -74,3 +74,16 @@ export const initials = (name: string) =>
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+/** "2 janv. → 25 mars" for a season range stored as day/month ("01-02" → "03-25"). */
+export function formatSeasonRange(r: { from: string; to: string }, lang: Lang = "fr") {
+  const fmt = new Intl.DateTimeFormat(intlLocale[lang], { day: "numeric", month: "short", timeZone: "UTC" });
+  const day = (mmdd: string) => fmt.format(new Date(`2001-${mmdd}T12:00:00Z`));
+  return `${day(r.from)} → ${day(r.to)}`;
+}
+
+/** Lowest price of a formula over the seasons it is offered in. */
+export const lowestPrice = (f: { prices: Record<string, number | null> }) => {
+  const offered = Object.values(f.prices).filter((p): p is number => typeof p === "number");
+  return offered.length ? Math.min(...offered) : null;
+};

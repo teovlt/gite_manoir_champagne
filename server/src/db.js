@@ -4,6 +4,7 @@ import { GridFSBucket, MongoClient } from "mongodb";
 import { config } from "./config.js";
 import { hashPassword } from "./auth.js";
 import { normalizeContract } from "./contract.js";
+import { upgradeLegacy } from "./pricing.js";
 
 export const client = new MongoClient(config.mongoUri);
 
@@ -183,6 +184,13 @@ export async function seed() {
   if (!(await getSetting("pricing2027", false))) {
     await setSetting("pricing", defaults.pricing);
     await setSetting("pricing2027", true);
+  }
+  // Seasons with dates and a price per formula (rent of the contract): keeps the stored prices.
+  const storedPricing = await getSetting("pricing");
+  const upgraded = upgradeLegacy(storedPricing, defaults.pricing);
+  if (upgraded !== storedPricing) {
+    await setSetting("pricing", upgraded);
+    console.log("[db] price list upgraded to seasons with dates");
   }
 
   if ((await col.users.countDocuments()) === 0) {

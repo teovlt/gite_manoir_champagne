@@ -7,6 +7,7 @@ import { removeImage, storeImage, upload } from "../files.js";
 import { exportToken, exportUrl, findConflicts, ignoreConflict, syncIcal } from "../ical.js";
 import { mailEnabled, send, sendEmailChange, sendInvitation } from "../mail.js";
 import { CONTRACT_VARIABLES, buildContract, contractFileName, normalizeContract } from "../contract.js";
+import { normalizePricing, quoteStay, uncoveredDays } from "../pricing.js";
 import { BODY_MAX, MAIL_TEMPLATES, SUBJECT_MAX, listTemplates, renderMail, sampleVars, saveTemplate } from "../mail-templates.js";
 import { MIN_PASSWORD, isAdmin, isDeveloper, sendResetLink, sessionUser, startSession } from "./auth.js";
 import { devRoutes } from "./dev.js";
@@ -43,7 +44,10 @@ adminRoutes.use("/dev", devRoutes);
 adminRoutes.get(
   "/system-status",
   h(async (_req, res) => {
-    const [maintenance, adminAccess] = await Promise.all([getSetting("maintenance", { enabled: false }), getSetting("adminAccess", "normal")]);
+    const [maintenance, adminAccess] = await Promise.all([
+      getSetting("maintenance", { enabled: false }),
+      getSetting("adminAccess", "normal"),
+    ]);
     res.json({ maintenance: { enabled: Boolean(maintenance.enabled), until: maintenance.until ?? null }, adminAccess });
   }),
 );
@@ -75,7 +79,15 @@ function groupActivity(entries) {
       prev.firstAt = a.createdAt;
       continue;
     }
-    out.push({ id: String(a._id), userName: a.userName, message: a.message, kind: a.kind ?? "change", createdAt: a.createdAt, firstAt: a.createdAt, count: 1 });
+    out.push({
+      id: String(a._id),
+      userName: a.userName,
+      message: a.message,
+      kind: a.kind ?? "change",
+      createdAt: a.createdAt,
+      firstAt: a.createdAt,
+      count: 1,
+    });
   }
   return out.map(({ firstAt: _, ...a }) => a);
 }
@@ -93,7 +105,11 @@ adminRoutes.get(
       currentBanner(),
       col.requests.countDocuments({ createdAt: { $gte: yearStart } }),
       col.requests.countDocuments({ status: "nouvelle" }),
-      col.activity.find({ kind: { $ne: "login" } }).sort({ createdAt: -1 }).limit(1).next(),
+      col.activity
+        .find({ kind: { $ne: "login" } })
+        .sort({ createdAt: -1 })
+        .limit(1)
+        .next(),
       col.activity.find().sort({ createdAt: -1 }).limit(60).toArray(),
       col.requests.find().sort({ createdAt: -1 }).limit(6).toArray(),
       col.availability
@@ -126,14 +142,46 @@ adminRoutes.get(
   "/requests",
   h(async (req, res) => {
     const filter = REQUEST_STATUSES.includes(req.query.status) ? { status: req.query.status } : {};
-    res.json((await col.requests.find(filter).sort({ createdAt: -1 }).limit(500).toArray()).map(toRequest));
+    const [requests, pricing] = await Promise.all([
+      col.requests.find(filter).sort({ createdAt: -1 }).limit(500).toArray(),
+      getSetting("pricing"),
+    ]);
+    res.json(
+      requests.map((r) => {
+        // Rent worked out from the price list, written in the contract unless the owners set their own.
+        const quote = r.kind === "question" ? null : quoteStay(pricing, r.arrival, r.departure);
+        return { ...toRequest(r), quote: quote && { total: quote.total, label: quote.label } };
+      }),
+    );
+  }),
+);
+
+/** Rent agreed with the guest, in place of the one from the price list (null: back to the price list). */
+adminRoutes.patch(
+  "/requests/:id/rent",
+  h(async (req, res) => {
+    const raw = req.body?.rent;
+    const rent = raw === null || raw === "" ? null : Number(String(raw).replace(/\s/g, "").replace(",", "."));
+    if (rent !== null && !(Number.isFinite(rent) && rent >= 0 && rent < 100000)) return bad(res, "Montant du loyer invalide.");
+    const request = await col.requests.findOneAndUpdate(
+      { _id: oid(req.params.id) },
+      { $set: { rent: rent === null ? null : Math.round(rent * 100) / 100 } },
+      { returnDocument: "after" },
+    );
+    if (!request) return bad(res, "Demande introuvable.", 404);
+    await log(req, `a ${rent === null ? "remis le loyer de la grille" : `fixé le loyer à ${rent} €`} pour la demande de ${request.name}`);
+    res.json({ ok: true, rent: request.rent });
   }),
 );
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 async function contractDocx(request, settings) {
-  const [pricing, saved, site] = await Promise.all([getSetting("pricing"), settings ?? getContractSettings(), getSetting("site", contentSchema.settings)]);
+  const [pricing, saved, site] = await Promise.all([
+    getSetting("pricing"),
+    settings ?? getContractSettings(),
+    getSetting("site", contentSchema.settings),
+  ]);
   return buildContract({ pricing, settings: saved, site, request });
 }
 
@@ -465,37 +513,21 @@ adminRoutes.get(
   h(async (_req, res) => res.json(await getSetting("pricing"))),
 );
 
-const price = (v) => {
-  const n = Number(String(v).replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null;
-};
+const euros = (n) => (n === null ? "—" : `${n} €`);
 
 adminRoutes.put(
   "/pricing",
   h(async (req, res) => {
     const current = await getSetting("pricing");
-    const byId = (list) => new Map((Array.isArray(list) ? list : []).map((x) => [x.id, x]));
-    const formulas = byId(req.body?.formulas);
-    const seasons = byId(req.body?.seasons);
-    const extras = byId(req.body?.extras);
-
-    const next = {
-      formulas: current.formulas.map((f) => {
-        const u = formulas.get(f.id);
-        return { ...f, low: (u && price(u.low)) ?? f.low, high: (u && price(u.high)) ?? f.high };
-      }),
-      seasons: current.seasons.map((s) => (seasons.has(s.id) ? { ...s, periods: translated(seasons.get(s.id).periods, 200) } : s)),
-      extras: current.extras.map((x) => {
-        const p = extras.has(x.id) ? price(extras.get(x.id).price) : null;
-        return { ...x, price: p ?? x.price };
-      }),
-    };
-    if (next.formulas.some((f) => f.low > f.high)) return bad(res, "Le prix bas doit être inférieur ou égal au prix haut.");
+    const { value: next, error } = normalizePricing(req.body, current);
+    if (error) return bad(res, error);
 
     const changes = [];
     next.formulas.forEach((f, i) => {
-      const o = current.formulas[i];
-      if (o.low !== f.low || o.high !== f.high) changes.push(`${f.name.fr} ${o.low}–${o.high} → ${f.low}–${f.high} €`);
+      for (const s of next.seasons) {
+        const was = current.formulas[i].prices?.[s.id] ?? null;
+        if (was !== f.prices[s.id]) changes.push(`${f.name.fr} (${s.name.fr}) ${euros(was)} → ${euros(f.prices[s.id])}`);
+      }
     });
     next.extras.forEach((x, i) => {
       if (current.extras[i].price !== x.price) changes.push(`${x.label.fr} ${current.extras[i].price} → ${x.price} €`);
@@ -506,8 +538,20 @@ adminRoutes.put(
       { $push: { value: { $each: [{ at: new Date(), by: who(req), changes }], $slice: -200 } } },
       { upsert: true },
     );
-    await log(req, changes.length ? `a mis à jour les tarifs (${changes.join(" ; ")})` : "a mis à jour les périodes de saison");
+    await log(req, changes.length ? `a mis à jour les tarifs (${changes.join(" ; ")})` : "a mis à jour les dates des saisons");
     res.json(next);
+  }),
+);
+
+/** Rent of a stay with the price list being edited (simulator of the admin screen). */
+adminRoutes.post(
+  "/pricing/quote",
+  h(async (req, res) => {
+    const current = await getSetting("pricing");
+    const { value, error } = req.body?.pricing ? normalizePricing(req.body.pricing, current) : { value: current };
+    if (error) return bad(res, error);
+    const uncovered = uncoveredDays(value.seasons);
+    res.json({ quote: quoteStay(value, req.body?.arrival, req.body?.departure), uncovered });
   }),
 );
 
@@ -779,10 +823,16 @@ adminRoutes.post(
     if (user.passwordHash) await sendResetLink(user);
     else {
       const token = crypto.randomBytes(32).toString("base64url");
-      await col.users.updateOne({ _id: user._id }, { $set: { resetTokenHash: sha256(token), resetExpires: new Date(Date.now() + 7 * 86400 * 1000) } });
+      await col.users.updateOne(
+        { _id: user._id },
+        { $set: { resetTokenHash: sha256(token), resetExpires: new Date(Date.now() + 7 * 86400 * 1000) } },
+      );
       await sendInvitation(user, token, req.user.name);
     }
-    await log(req, `a envoyé ${user.passwordHash ? "un lien de réinitialisation du mot de passe" : "une nouvelle invitation"} à ${user.name}`);
+    await log(
+      req,
+      `a envoyé ${user.passwordHash ? "un lien de réinitialisation du mot de passe" : "une nouvelle invitation"} à ${user.name}`,
+    );
     res.json({ ok: true, invitation: !user.passwordHash });
   }),
 );
