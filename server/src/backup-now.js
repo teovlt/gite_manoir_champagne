@@ -1,13 +1,19 @@
-// Sends a backup right away (same e-mail as the daily one).
-// Usage: node src/backup-now.js [--photos]
-import { config } from "./config.js";
+// Sends a backup right away (same e-mail as the nightly one: everything, photos included, encrypted).
+// Usage: pnpm backup:now  (in the container: node src/backup-now.js)
 import { client, connect } from "./db.js";
-import { runBackup } from "./backup.js";
+import { backupConfigError, runBackup } from "./backup.js";
 
-if (!config.backup || !config.mail) {
-  console.error("BACKUP_DB_MAIL et RESEND_API_KEY sont nécessaires.");
+const error = backupConfigError();
+if (error) {
+  console.error(error);
   process.exit(1);
 }
 await connect();
-await runBackup({ photos: process.argv.includes("--photos"), trigger: "manual", by: "backup-now.js" });
-await client.close();
+try {
+  await runBackup({ trigger: "manual", by: "backup-now.js" });
+} catch (err) {
+  console.error(err.message);
+  process.exitCode = 1;
+} finally {
+  await client.close();
+}

@@ -156,31 +156,38 @@ Sans clé Resend, les demandes restent consultables dans l'admin et les comptes 
 
 ### Sauvegardes
 
-Tout est dans MongoDB (y compris les photos, collection `uploads.*`). Avec `BACKUP_DB_MAIL` (et Resend configuré), le site s'envoie lui-même une sauvegarde :
+Tout est dans MongoDB (y compris les photos, collection `uploads.*`). Avec `BACKUP_DB_MAIL`, `BACKUP_ENCRYPTION_KEY` et Resend configurés, le site s'envoie lui-même une sauvegarde **chaque nuit** après 3 h (`BACKUP_HOUR`) : un e-mail « `Sauvegarde du manoir-champagne : manoir-champagne-2026-12-18.cvbk` » avec en pièce jointe **toute la base, photos comprises**, dans un seul fichier `.cvbk`.
 
-- **chaque nuit** après 3 h (`BACKUP_HOUR`) : un e-mail « `[backup_manoir-champagne] Données du 2026-11-13` » avec en pièce jointe toutes les collections (textes, tarifs, comptes, demandes, calendrier…) en `.json.gz` — quelques dizaines de Ko ;
-- **chaque lundi** (et à la toute première sauvegarde) : les photos en plus, dans des e-mails séparés de 20 Mo maximum (« Photos du … (1/3) »…).
+Le fichier contient les données des clients et les empreintes des mots de passe : il est toujours chiffré (AES-256-GCM) avec `BACKUP_ENCRYPTION_KEY`, à générer une fois et à **garder aussi hors du serveur** (gestionnaire de mots de passe) — sans elle, une sauvegarde est illisible :
 
-La date de la dernière sauvegarde est gardée en base : un redémarrage n'en saute ni n'en double aucune, et un serveur arrêté à 3 h rattrape à son retour. En cas d'erreur (visible dans les logs `[backup]`), 3 essais par jour maximum.
+```bash
+openssl rand -hex 32
+```
+
+Format : `CVBK1` | IV (12 octets) | tag (16 octets) | chiffré de gzip(NDJSON `{ collection, document }` en Extended JSON). Les sessions, le journal des connexions et l'historique des sauvegardes n'y sont pas. Resend refuse les e-mails de plus de 40 Mo : au-delà de 28 Mo de fichier, la sauvegarde échoue et un e-mail « Échec de la sauvegarde » part à la place (idem pour toute autre erreur).
+
+La date de la dernière sauvegarde est gardée en base : un redémarrage n'en saute ni n'en double aucune, et un serveur arrêté à 3 h rattrape à son retour. En cas d'erreur, 3 essais par jour maximum. L'espace développeur (**Admin › Espace développeur › Sauvegardes**) permet d'en envoyer ou d'en télécharger une tout de suite, et montre l'historique.
 
 **Ranger les e-mails dans un libellé Gmail** : l'expéditeur ne peut pas poser de libellé, c'est un filtre côté Gmail qui le fait. Utiliser une adresse « + » :
 
 1. `BACKUP_DB_MAIL=votre.adresse+backup_manoir-champagne@gmail.com` (Gmail la livre à `votre.adresse@gmail.com`) ;
 2. Gmail › Paramètres › Filtres › Créer un filtre, **À** : `votre.adresse+backup_manoir-champagne@gmail.com` › *Ignorer la boîte de réception*, *Appliquer le libellé* `backup_manoir-champagne`.
 
-Les e-mails contiennent les données des clients et les empreintes (pas les mots de passe) des comptes : à envoyer sur une boîte personnelle protégée par la double authentification.
-
-Envoyer une sauvegarde tout de suite (pour tester) :
+Envoyer une sauvegarde tout de suite depuis le serveur :
 
 ```bash
-docker compose exec site node src/backup-now.js --photos
+docker compose exec site node src/backup-now.js   # ou, dans server/ : pnpm backup:now
 ```
 
-Restaurer : depuis **Admin › Espace développeur › Sauvegardes** (glisser le fichier, vérifier l'aperçu, confirmer), ou en ligne de commande. Le fichier « données » remplace les collections qu'il contient, sauf les comptes (option `--with-users` pour les remettre aussi) ; les fichiers « photos » ajoutent ou remplacent les photos sans supprimer les autres. Les sessions, le journal des connexions et l'état de maintenance ne sont jamais écrasés, et un point de restauration des données actuelles est pris juste avant :
+**Restaurer** : uniquement sur le serveur (aucun envoi de fichier depuis l'admin), avec `MONGODB_URI` vers la base cible et la `BACKUP_ENCRYPTION_KEY` qui a chiffré le fichier. Chaque collection du fichier remplace l'actuelle, sauf les comptes (option `--with-users` pour les remettre aussi) ; les photos sont ajoutées ou remplacées sans supprimer les autres ; la maintenance et l'accès à l'admin ne sont pas écrasés. L'état actuel est d'abord enregistré à côté du fichier (`avant-restauration-….cvbk`), pour revenir en arrière avec la même commande.
 
 ```bash
-docker compose cp manoir-champagne-2026-11-13-donnees.json.gz site:/tmp/
-docker compose exec site node src/restore.js /tmp/manoir-champagne-2026-11-13-donnees.json.gz
+# dans server/
+pnpm backup:restore manoir-champagne-2026-12-18.cvbk
+
+# dans le conteneur
+docker compose cp manoir-champagne-2026-12-18.cvbk site:/tmp/
+docker compose exec site node src/restore.js /tmp/manoir-champagne-2026-12-18.cvbk
 ```
 
 Ou, avec les outils MongoDB sur un poste :
@@ -203,6 +210,7 @@ mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 - `pnpm dev:api` — API en développement (rechargement auto, lit `server/.env`)
 - `pnpm build` — build du front
 - `pnpm format` — Prettier
+- `pnpm backup:now` / `pnpm backup:restore <fichier.cvbk>` (dans `server/`) — envoyer / restaurer une sauvegarde
 
 ## Licence
 

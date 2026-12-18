@@ -12,7 +12,6 @@ export const client = new MongoClient(config.mongoUri);
 export const col = {};
 export let uploads;
 /** Safety copies taken before a restore (GridFS), listed in the developer space. */
-export let restorePoints;
 
 const readShared = (file) => JSON.parse(fs.readFileSync(path.join(config.sharedDir, file), "utf8"));
 export const contentSchema = readShared("content.json");
@@ -25,7 +24,6 @@ export async function connect() {
     col[name] = db.collection(name);
   }
   uploads = new GridFSBucket(db, { bucketName: "uploads" });
-  restorePoints = new GridFSBucket(db, { bucketName: "restorepoints" });
 
   await Promise.all([
     col.users.createIndex({ email: 1 }, { unique: true }),

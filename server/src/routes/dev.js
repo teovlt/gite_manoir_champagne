@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import os from "node:os";
 import express from "express";
-import multer from "multer";
 import { config, LANGS } from "../config.js";
 import { client, col, contentSchema, getSetting, logActivity, setSetting } from "../db.js";
 import { rateLimit, sha256 } from "../auth.js";
@@ -9,17 +8,7 @@ import { syncIcal } from "../ical.js";
 import { mailEnabled, send } from "../mail.js";
 import { recentLogs, startedAt } from "../logs.js";
 import { forgetMaintenanceCache } from "../maintenance.js";
-import {
-  backupFile,
-  backupSchedule,
-  createRestorePoint,
-  deleteRestorePoint,
-  inspectDump,
-  listRestorePoints,
-  readRestorePoint,
-  restoreDump,
-  runBackup,
-} from "../backup.js";
+import { backupConfigError, backupFile, backupSchedule, runBackup } from "../backup.js";
 import { isDeveloper } from "./auth.js";
 import { bad, h, isEmail, oid, str, toUser } from "./helpers.js";
 
@@ -32,7 +21,6 @@ const who = (req) => req.user.name.split(" ")[0];
 /** Developer actions show in the owners' activity feed too: nothing happens behind their back. */
 const log = (req, message) => logActivity(who(req), message);
 
-const backupUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 400 * 1024 * 1024, files: 1 } }).single("file");
 const ADMIN_ACCESS = ["normal", "readonly", "devOnly"];
 const ACCESS_LABELS = { normal: "normal", readonly: "lecture seule", devOnly: "réservé aux développeurs" };
 
@@ -63,6 +51,7 @@ const ENV_VARS = [
   ["MAIL_FROM", false],
   ["NOTIFY_EMAIL", false],
   ["BACKUP_DB_MAIL", false],
+  ["BACKUP_ENCRYPTION_KEY", true],
   ["BACKUP_HOUR", false],
   ["BACKUP_NAME", false],
 ];
@@ -104,7 +93,7 @@ devRoutes.get(
         getSetting("icalLastSync", null),
         backupSchedule(),
         col.backups
-          .find({ trigger: { $ne: "restore-point" } })
+          .find({ trigger: { $nin: ["restore-point", "download"] } })
           .sort({ at: -1 })
           .limit(1)
           .next(),
@@ -370,20 +359,17 @@ devRoutes.post(
 );
 
 // ---------------------------------------------------------------- backups
+// Restoring a backup is only possible on the server (pnpm backup:restore, see README › Sauvegardes).
 
 devRoutes.get(
   "/backups",
   h(async (_req, res) => {
-    const [history, restorePoints, schedule] = await Promise.all([
-      col.backups.find().sort({ at: -1 }).limit(60).toArray(),
-      listRestorePoints(),
-      backupSchedule(),
-    ]);
+    const [history, schedule] = await Promise.all([col.backups.find().sort({ at: -1 }).limit(60).toArray(), backupSchedule()]);
     res.json({
       mailEnabled,
+      error: backupConfigError(),
       schedule,
       history: history.map(({ _id, ...b }) => ({ id: String(_id), ...b })),
-      restorePoints,
     });
   }),
 );
@@ -392,101 +378,24 @@ devRoutes.post(
   "/backups/send",
   rateLimit({ windowMs: 15 * 60 * 1000, max: 6 }),
   h(async (req, res) => {
-    if (!mailEnabled) return bad(res, "L'envoi d'e-mails n'est pas configuré (RESEND_API_KEY).");
-    const to = isEmail(req.body?.to) ? req.body.to : (config.backup?.to ?? req.user.email);
-    const photos = Boolean(req.body?.photos);
-    await runBackup({ photos, trigger: "manual", by: req.user.name, to });
-    await log(req, `a envoyé une sauvegarde${photos ? " complète" : ""} par e-mail`);
-    res.json({ ok: true, to });
+    const error = backupConfigError();
+    if (error) return bad(res, error);
+    await runBackup({ trigger: "manual", by: req.user.name });
+    await log(req, "a envoyé une sauvegarde par e-mail");
+    res.json({ ok: true, to: config.backup.to });
   }),
 );
 
 devRoutes.get(
   "/backups/download",
   h(async (req, res) => {
-    const kind = ["data", "photos", "full"].includes(req.query.kind) ? req.query.kind : "data";
-    const { filename, buffer } = await backupFile(kind, req.user.name);
-    await log(req, `a téléchargé une sauvegarde (${{ data: "données", photos: "photos", full: "complète" }[kind]})`);
-    res.setHeader("Content-Type", "application/gzip");
+    if (!config.backup?.key) return bad(res, "BACKUP_ENCRYPTION_KEY n'est pas définie : les sauvegardes ne sortent jamais en clair.");
+    const { filename, buffer } = await backupFile(req.user.name);
+    await log(req, "a téléchargé une sauvegarde");
+    res.setHeader("Content-Type", "application/octet-stream");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.setHeader("Cache-Control", "no-store");
     res.send(buffer);
-  }),
-);
-
-/** inspectDump, with an unreadable file answered as a 400 (its message says what is wrong). */
-async function inspectUpload(req, res) {
-  if (!req.file) return bad(res, "Aucun fichier reçu.");
-  try {
-    return await inspectDump(req.file.buffer);
-  } catch (err) {
-    bad(res, err.message);
-    return null;
-  }
-}
-
-devRoutes.post(
-  "/backups/inspect",
-  backupUpload,
-  h(async (req, res) => {
-    const inspection = await inspectUpload(req, res);
-    if (inspection) res.json({ filename: req.file.originalname, ...inspection });
-  }),
-);
-
-/** Restores an uploaded backup, after a restore point of the current data (to undo it). */
-devRoutes.post(
-  "/backups/restore",
-  backupUpload,
-  h(async (req, res) => {
-    // Refuses a broken file before anything is touched.
-    if (!(await inspectUpload(req, res))) return;
-    const keepUsers = req.body?.keepUsers !== "false";
-    const point = await createRestorePoint(`Avant restauration de ${req.file.originalname}`, req.user.name);
-    const report = await restoreDump(req.file.buffer, { keepUsers });
-    await log(req, `a restauré la sauvegarde ${req.file.originalname}`);
-    console.warn(`[dev] backup ${req.file.originalname} restored by ${req.user.email}`);
-    res.json({ ok: true, restorePoint: point, report });
-  }),
-);
-
-devRoutes.post(
-  "/restore-points",
-  h(async (req, res) => {
-    const id = await createRestorePoint(str(req.body?.label, 120) || "Point de restauration manuel", req.user.name);
-    res.status(201).json({ id });
-  }),
-);
-
-devRoutes.get(
-  "/restore-points/:id/download",
-  h(async (req, res) => {
-    const point = await readRestorePoint(req.params.id);
-    if (!point) return bad(res, "Point de restauration introuvable.", 404);
-    res.setHeader("Content-Type", "application/gzip");
-    res.setHeader("Content-Disposition", `attachment; filename="${point.filename}"`);
-    res.send(point.buffer);
-  }),
-);
-
-devRoutes.post(
-  "/restore-points/:id/restore",
-  h(async (req, res) => {
-    const point = await readRestorePoint(req.params.id);
-    if (!point) return bad(res, "Point de restauration introuvable.", 404);
-    const keepUsers = req.body?.keepUsers !== false;
-    const backup = await createRestorePoint(`Avant retour au point du ${point.filename}`, req.user.name);
-    const report = await restoreDump(point.buffer, { keepUsers });
-    await log(req, "a rétabli un point de restauration");
-    res.json({ ok: true, restorePoint: backup, report });
-  }),
-);
-
-devRoutes.delete(
-  "/restore-points/:id",
-  h(async (req, res) => {
-    await deleteRestorePoint(req.params.id);
-    res.json({ ok: true });
   }),
 );
 
@@ -559,8 +468,8 @@ devRoutes.get(
     add("Destinataire des demandes", Boolean(config.mail?.to), config.mail?.to ?? "NOTIFY_EMAIL absente");
     add(
       "Sauvegarde automatique",
-      Boolean(config.backup && mailEnabled),
-      config.backup ? `vers ${config.backup.to}` : "BACKUP_DB_MAIL absente",
+      Boolean(config.backup && !backupConfigError()),
+      config.backup ? (backupConfigError() ?? `vers ${config.backup.to}`) : "BACKUP_DB_MAIL absente",
     );
     add(
       "Secret de session",

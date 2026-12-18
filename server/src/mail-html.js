@@ -73,7 +73,8 @@ function bodyHtml(text, lang) {
     .join("\n");
 }
 
-export function renderHtml({ subject, text, lang = "fr" }) {
+/** html: a ready-made body instead of text (internal e-mails such as the backups). */
+export function renderHtml({ subject, text, html, lang = "fr" }) {
   const f = footerText[lang] ?? footerText.fr;
   const site = config.publicUrl + (lang === "fr" ? "/" : `/${lang}`);
   return `<!doctype html>
@@ -95,7 +96,7 @@ export function renderHtml({ subject, text, lang = "fr" }) {
       <div style="margin:14px auto 0;width:42px;height:2px;background:${C.clay}"></div>
     </td></tr>
     <tr><td style="background:${C.card};border:1px solid ${C.line};border-radius:18px;padding:32px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:${C.soft}">
-${bodyHtml(text, lang)}
+${html ?? bodyHtml(text, lang)}
     </td></tr>
     <tr><td align="center" style="padding:22px 10px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:${C.muted}">
       Manoir de la Champagne · 2 rue La Champagne, 50190 Millières<br>

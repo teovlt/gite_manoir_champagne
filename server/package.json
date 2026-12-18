@@ -9,7 +9,9 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
     "start": "node src/index.js",
-    "create-user": "node src/create-user.js"
+    "create-user": "node src/create-user.js",
+    "backup:now": "node --env-file-if-exists=.env src/backup-now.js",
+    "backup:restore": "node --env-file-if-exists=.env src/restore.js"
   },
   "dependencies": {
     "docx": "^9.16.2",

@@ -49,6 +49,7 @@ interface BackupEntry {
   bytes?: number;
   parts?: number;
   label?: string;
+  filename?: string;
   counts?: Record<string, number>;
 }
 
@@ -86,7 +87,7 @@ interface BackupSchedule {
   to: string;
   hour: number;
   lastDate: string | null;
-  photosDate: string | null;
+  error: string | null;
 }
 
 interface Session {
@@ -115,23 +116,6 @@ interface LoginEntry {
 interface DevUser extends AdminUser {
   sessions: number;
   lastSignIn: { at: string; ip: string; ua: string } | null;
-}
-
-interface RestorePoint {
-  id: string;
-  filename: string;
-  at: string;
-  bytes: number;
-  label: string;
-  by: string | null;
-  counts: Record<string, number>;
-}
-
-interface Inspection {
-  filename: string;
-  bytes: number;
-  meta: { site?: string; kind?: string; createdAt?: string; db?: string } | null;
-  collections: { name: string; count: number; current: number; mode: "merge" | "replace"; skipped: boolean }[];
 }
 
 interface LogLine {
@@ -1142,97 +1126,25 @@ const triggerLabels: Record<BackupEntry["trigger"], string> = {
 const kindLabels: Record<BackupEntry["kind"], string> = { data: "données", photos: "photos", full: "données + photos" };
 
 function BackupsTab() {
-  const confirm = useConfirm();
   const { data, reload } = useLoad<{
     mailEnabled: boolean;
+    error: string | null;
     schedule: BackupSchedule | null;
     history: BackupEntry[];
-    restorePoints: RestorePoint[];
   }>("/api/admin/dev/backups");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [inspection, setInspection] = useState<Inspection | null>(null);
-  const [keepUsers, setKeepUsers] = useState(true);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
 
-  const run = async (key: string, fn: () => Promise<void>) => {
-    setBusy(key);
+  const sendNow = async () => {
+    setBusy(true);
     try {
-      await fn();
+      const r = await api.post<{ to: string }>("/api/admin/dev/backups/send", {});
+      toast.success(`Sauvegarde envoyée à ${r.to}.`);
     } catch (e) {
       errorToast(e);
     } finally {
-      setBusy(null);
+      setBusy(false);
+      reload();
     }
-  };
-
-  const pick = (f: File | null) => {
-    setFile(f);
-    setInspection(null);
-    if (!f) return;
-    run("inspect", async () => {
-      const form = new FormData();
-      form.append("file", f);
-      setInspection(await api.post<Inspection>("/api/admin/dev/backups/inspect", form));
-    });
-  };
-
-  const restore = async () => {
-    if (!file || !inspection) return;
-    const replaced = inspection.collections.filter((c) => !c.skipped && c.mode === "replace" && !(keepUsers && c.name === "users"));
-    if (
-      !(await confirm({
-        title: `Restaurer ${file.name} ?`,
-        message: `${replaced.length} collection(s) seront remplacées par le contenu du fichier${inspection.collections.some((c) => c.mode === "merge") ? ", les photos du fichier seront ajoutées" : ""}. Un point de restauration des données actuelles est créé juste avant : vous pourrez revenir en arrière.`,
-        confirmLabel: "Restaurer",
-        danger: true,
-      }))
-    )
-      return;
-    run("restore", async () => {
-      const form = new FormData();
-      form.append("keepUsers", String(keepUsers));
-      form.append("file", file);
-      await api.post("/api/admin/dev/backups/restore", form);
-      toast.success("Sauvegarde restaurée. Un point de restauration a été créé juste avant.");
-      setFile(null);
-      setInspection(null);
-      if (fileRef.current) fileRef.current.value = "";
-      reload();
-    });
-  };
-
-  const restorePoint = async (p: RestorePoint) => {
-    if (
-      !(await confirm({
-        title: "Revenir à ce point de restauration ?",
-        message: `Les données (hors photos et comptes) reviennent à l'état du ${dateTime(p.at)}. L'état actuel est d'abord gardé dans un nouveau point.`,
-        confirmLabel: "Revenir à ce point",
-        danger: true,
-      }))
-    )
-      return;
-    run(`rp-${p.id}`, async () => {
-      await api.post(`/api/admin/dev/restore-points/${p.id}/restore`, { keepUsers: true });
-      toast.success("Données rétablies.");
-      reload();
-    });
-  };
-
-  const removePoint = async (p: RestorePoint) => {
-    if (
-      !(await confirm({
-        title: "Supprimer ce point de restauration ?",
-        message: "C'est définitif.",
-        confirmLabel: "Supprimer",
-        danger: true,
-      }))
-    )
-      return;
-    run(`rp-${p.id}`, async () => {
-      await api.delete(`/api/admin/dev/restore-points/${p.id}`);
-      reload();
-    });
   };
 
   if (!data) return <p className="text-[14px] text-stone">Chargement…</p>;
@@ -1244,187 +1156,42 @@ function BackupsTab() {
           <AdminH2 className="mb-1">Sauvegarde automatique</AdminH2>
           {data.schedule ? (
             <p className="text-[13.5px] text-umber">
-              Chaque nuit après {data.schedule.hour} h vers <strong>{data.schedule.to}</strong>, photos le lundi.
-              <span className="mt-1 block text-[13px] text-stone">
-                Dernière : {data.schedule.lastDate ?? "jamais"} · photos : {data.schedule.photosDate ?? "jamais"}
-                {!data.mailEnabled && " · RESEND_API_KEY absente, rien ne part !"}
-              </span>
+              Chaque nuit après {data.schedule.hour} h vers <strong>{data.schedule.to}</strong> : toute la base, photos comprises, dans un
+              seul fichier .cvbk chiffré.
+              <span className="mt-1 block text-[13px] text-stone">Dernière : {data.schedule.lastDate ?? "jamais"}</span>
             </p>
           ) : (
-            <p className="text-[13.5px] text-clay">Désactivée : définir BACKUP_DB_MAIL (et RESEND_API_KEY) dans l'environnement.</p>
+            <p className="text-[13.5px] text-clay">
+              Désactivée : définir BACKUP_DB_MAIL, BACKUP_ENCRYPTION_KEY et RESEND_API_KEY dans l'environnement.
+            </p>
           )}
-          <div className="mt-5 flex flex-col gap-1.5">
-            <AdminLabel>Envoyer maintenant par e-mail</AdminLabel>
-            <div className="flex flex-wrap gap-2.5">
-              {(["data", "full"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  disabled={!data.mailEnabled || busy !== null}
-                  className={adminSecondaryButtonClass}
-                  onClick={() =>
-                    run(`send-${k}`, async () => {
-                      const r = await api.post<{ to: string }>("/api/admin/dev/backups/send", { photos: k === "full" });
-                      toast.success(`Sauvegarde envoyée à ${r.to}.`);
-                      reload();
-                    })
-                  }
-                >
-                  <Icon name="mail" size={16} />
-                  {busy === `send-${k}` ? "Envoi…" : k === "data" ? "Données" : "Données + photos"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-5 flex flex-col gap-1.5">
-            <AdminLabel>Télécharger</AdminLabel>
-            <div className="flex flex-wrap gap-2.5">
-              {(["data", "photos", "full"] as const).map((k) => (
-                <a
-                  key={k}
-                  href={`/api/admin/dev/backups/download?kind=${k}`}
-                  className={adminSecondaryButtonClass}
-                  onClick={() => setTimeout(reload, 3000)}
-                >
-                  <Icon name="download" size={16} />
-                  {{ data: "Données", photos: "Photos", full: "Tout" }[k]}
-                </a>
-              ))}
-            </div>
-            <p className="text-[12.5px] text-stone">Fichiers .json.gz, à restaurer ci-contre ou avec node src/restore.js.</p>
+          {data.schedule && data.error && <p className="mt-2 text-[13px] text-clay">Rien ne part : {data.error}</p>}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" disabled={Boolean(data.error) || busy} className={adminSecondaryButtonClass} onClick={sendNow}>
+              <Icon name="mail" size={16} />
+              {busy ? "Envoi…" : "Envoyer maintenant"}
+            </button>
+            <a href="/api/admin/dev/backups/download" className={adminSecondaryButtonClass} onClick={() => setTimeout(reload, 3000)}>
+              <Icon name="download" size={16} />
+              Télécharger
+            </a>
           </div>
         </AdminCard>
 
         <AdminCard className="p-6">
           <AdminH2 className="mb-1">Restaurer une sauvegarde</AdminH2>
-          <p className="mb-4 text-[13px] text-stone">
-            Un fichier reçu par e-mail ou téléchargé ici. Rien n'est modifié avant votre confirmation.
+          <p className="text-[13.5px] text-umber">
+            Uniquement sur le serveur, avec la clé BACKUP_ENCRYPTION_KEY qui a chiffré le fichier :
           </p>
-          <label
-            className={cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-khaki bg-parchment px-4 py-6 text-center text-[13.5px] text-umber transition-colors hover:border-sage-dark",
-              busy === "inspect" && "opacity-60",
-            )}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              pick(e.dataTransfer.files[0] ?? null);
-            }}
-          >
-            <Icon name="upload" size={22} />
-            {file ? (
-              <span className="font-semibold">{file.name}</span>
-            ) : (
-              <span>Glisser un fichier .json.gz ici, ou cliquer pour choisir</span>
-            )}
-            {busy === "inspect" && <span className="text-[12.5px] text-stone">Lecture du fichier…</span>}
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".gz,.json,application/gzip,application/json"
-              className="sr-only"
-              onChange={(e) => pick(e.target.files?.[0] ?? null)}
-            />
-          </label>
-
-          {inspection && (
-            <div className="mt-4 flex flex-col gap-3">
-              <p className="text-[13px] text-umber">
-                {inspection.meta?.createdAt ? (
-                  <>
-                    Sauvegarde du <strong>{dateTime(inspection.meta.createdAt)}</strong> ({inspection.meta.site}, base {inspection.meta.db})
-                  </>
-                ) : (
-                  "Sauvegarde sans date (ancien format)"
-                )}{" "}
-                · {bytes(inspection.bytes)}
-              </p>
-              <Table compact head={["Collection", "Dans le fichier", "Actuellement", "Effet"]}>
-                {inspection.collections.map((c) => {
-                  const skipped = c.skipped || (keepUsers && c.name === "users");
-                  return (
-                    <tr key={c.name} className={skipped ? "opacity-50" : undefined}>
-                      <td className={tdClass}>
-                        <Mono>{c.name}</Mono>
-                      </td>
-                      <td className={tdClass}>{c.count}</td>
-                      <td className={tdClass}>{c.current}</td>
-                      <td className={tdClass}>{skipped ? "ignorée" : c.mode === "merge" ? "ajout / mise à jour" : "remplacée"}</td>
-                    </tr>
-                  );
-                })}
-              </Table>
-              <label className="flex items-start gap-2.5 text-[13.5px]">
-                <input
-                  type="checkbox"
-                  checked={keepUsers}
-                  onChange={(e) => setKeepUsers(e.target.checked)}
-                  className="mt-1 accent-[var(--color-moss)]"
-                />
-                <span>
-                  Garder les comptes actuels
-                  <span className="block text-[12.5px] text-stone">
-                    Décocher remet aussi les comptes et mots de passe du fichier : vous pourriez être déconnecté.
-                  </span>
-                </span>
-              </label>
-              <Button variant="clay" size="pill" className="self-start" disabled={busy === "restore"} onClick={restore}>
-                {busy === "restore" ? "Restauration…" : "Restaurer"}
-              </Button>
-            </div>
-          )}
+          <p className="mt-2">
+            <Mono>pnpm backup:restore manoir-champagne-AAAA-MM-JJ.cvbk</Mono>
+          </p>
+          <p className="mt-3 text-[13px] text-stone">
+            Les données actuelles sont d'abord enregistrées à côté du fichier (avant-restauration-….cvbk). Les comptes sont gardés, sauf
+            avec --with-users. Voir README › Sauvegardes.
+          </p>
         </AdminCard>
       </div>
-
-      <AdminCard className="p-5">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
-          <AdminH2>Points de restauration</AdminH2>
-          <button
-            type="button"
-            disabled={busy !== null}
-            className={adminSecondaryButtonClass}
-            onClick={() =>
-              run("rp-new", async () => {
-                await api.post("/api/admin/dev/restore-points", {});
-                toast.success("Point de restauration créé.");
-                reload();
-              })
-            }
-          >
-            {busy === "rp-new" ? "Création…" : "Créer un point maintenant"}
-          </button>
-        </div>
-        <p className="mb-3 text-[13px] text-stone">
-          Copie des données (sans les photos) gardée dans la base, prise automatiquement avant chaque restauration. Les 10 derniers sont
-          conservés.
-        </p>
-        <Table head={["Date", "Motif", "Taille", ""]}>
-          {data.restorePoints.map((p) => (
-            <tr key={p.id}>
-              <td className={cn(tdClass, "whitespace-nowrap")}>{dateTime(p.at)}</td>
-              <td className={tdClass}>
-                {p.label}
-                {p.by && <span className="block text-[12px] text-stone">par {p.by}</span>}
-              </td>
-              <td className={tdClass}>{bytes(p.bytes)}</td>
-              <td className={cn(tdClass, "text-right")}>
-                <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-[13px] font-semibold">
-                  <a href={`/api/admin/dev/restore-points/${p.id}/download`} className="text-umber hover:text-ink">
-                    Télécharger
-                  </a>
-                  <button type="button" disabled={busy !== null} className="text-umber hover:text-ink" onClick={() => restorePoint(p)}>
-                    Revenir à ce point
-                  </button>
-                  <button type="button" disabled={busy !== null} className="text-clay hover:text-[#8A3B22]" onClick={() => removePoint(p)}>
-                    Supprimer
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </Table>
-        {data.restorePoints.length === 0 && <p className="py-3 text-[13px] text-stone">Aucun point de restauration.</p>}
-      </AdminCard>
 
       <AdminCard className="p-5">
         <AdminH2 className="mb-3">Historique</AdminH2>
@@ -1444,6 +1211,7 @@ function BackupsTab() {
               </td>
               <td className={tdClass}>
                 {b.trigger === "download" ? "navigateur" : b.trigger === "restore-point" ? "base (GridFS)" : b.to}
+                {b.filename && <span className="block text-[12px] text-stone">{b.filename}</span>}
               </td>
               <td className={tdClass}>
                 {b.ok ? <StatusBadge tone="sage">{bytes(b.bytes)}</StatusBadge> : <StatusBadge tone="wheat">Échec</StatusBadge>}

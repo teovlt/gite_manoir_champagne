@@ -54,10 +54,12 @@ export const config = {
         to: env.NOTIFY_EMAIL,
       }
     : null,
-  /** Daily database backup e-mailed to BACKUP_DB_MAIL (needs Resend). */
+  /** Daily encrypted database backup (.cvbk) e-mailed to BACKUP_DB_MAIL (needs Resend and BACKUP_ENCRYPTION_KEY). */
   backup: env.BACKUP_DB_MAIL
     ? {
         to: env.BACKUP_DB_MAIL,
+        /** 64 hex characters (openssl rand -hex 32), kept outside the server too: without it a backup is unreadable. */
+        key: env.BACKUP_ENCRYPTION_KEY,
         /** Hour (Paris time) after which the daily backup is sent. */
         hour: Number(env.BACKUP_HOUR ?? 3),
         /** Name in the subject « [backup_<name>] … ». Defaults to the first part of PUBLIC_URL's host. */
