@@ -109,8 +109,16 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* No sideways page scroll on phones, public site and admin alike. Decorative overhangs (hero zoom,
+     blobs, popovers rendered at the end of <body>) used to let iOS Safari pan the page horizontally.
+     `hidden` on <html> is handed to the viewport; `clip` on <body> does not make it a scroll container,
+     so the sticky header and admin sidebar keep working. Inner scrollers (tables, review carousel) are unaffected. */
+  html {
+    overflow-x: hidden;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: clip;
   }
   a {
     @apply transition-colors;
