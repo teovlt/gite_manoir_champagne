@@ -15,7 +15,15 @@ vi.mock("../src/db.js", () => ({
 }));
 const { notifyNewRequest } = await import("../src/mail.js");
 
-const request = { name: "Zoé Martin", email: "zoe@exemple.test", lang: "en", arrival: "2027-07-10", departure: "2027-07-17", adults: 2 };
+const request = {
+  name: "Zoé Martin",
+  email: "zoe@exemple.test",
+  lang: "en",
+  arrival: "2027-07-10",
+  departure: "2027-07-17",
+  createdAt: new Date("2027-03-01T10:00:00Z"),
+  adults: 2,
+};
 
 describe("contracts sent with a request", () => {
   const sent = async (r) => {

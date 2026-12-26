@@ -107,6 +107,8 @@ const L = {
     deposit: (pct) => `Acompte de ${pct} du loyer`,
     onBooking: " – à la réservation",
     ofRent: (pct) => `${pct} du loyer`,
+    fullRent: "Totalité du loyer",
+    lateBooking: (days) => `arrivée dans moins de ${days} jours`,
     balance: "Solde du loyer",
     before: (d) => ` – avant le ${d}`,
     balanceRate: "loyer − acompte",
@@ -116,8 +118,9 @@ const L = {
     securityDeposit: "Dépôt de garantie : ",
     securityDepositEnd: ", remis à l'arrivée et restitué selon les conditions générales ; il ne fait pas partie du prix du séjour.",
     validUntil: "Cette proposition est valable jusqu'au ",
-    toBook:
-      ". Pour réserver, retournez avant cette date un exemplaire signé sur les 2 pages (courrier ou scan par e-mail) et l'acompte de ",
+    toBook: ". Pour réserver, retournez avant cette date un exemplaire signé sur les 2 pages (courrier ou scan par e-mail) et ",
+    theDeposit: "l'acompte de ",
+    theFullRent: "la totalité du loyer, soit ",
     lapses: (pay) => ` ${pay}. Passé cette date, la proposition est caduque.`,
     classified: (stars, n) => `Meublé de tourisme ${stars} n° ${n}`,
     initials: "\tParaphes : ______ / ______     Page ",
@@ -208,6 +211,8 @@ const L = {
     deposit: (pct) => `Deposit of ${pct} of the rent`,
     onBooking: " – on booking",
     ofRent: (pct) => `${pct} of the rent`,
+    fullRent: "Full rent",
+    lateBooking: (days) => `arrival in less than ${days} days`,
     balance: "Balance of the rent",
     before: (d) => ` – before ${d}`,
     balanceRate: "rent − deposit",
@@ -217,7 +222,9 @@ const L = {
     securityDeposit: "Security deposit: ",
     securityDepositEnd: ", handed over on arrival and returned under the general terms; it is not part of the price of the stay.",
     validUntil: "This offer is valid until ",
-    toBook: ". To book, return before this date a copy signed on both pages (by post or scanned by e-mail) and the deposit of ",
+    toBook: ". To book, return before this date a copy signed on both pages (by post or scanned by e-mail) and ",
+    theDeposit: "the deposit of ",
+    theFullRent: "the full rent, i.e. ",
     lapses: (pay) => ` ${pay}. After this date, the offer lapses.`,
     classified: (stars, n) => `Furnished tourist accommodation ${stars} no. ${n}`,
     initials: "\tInitials: ______ / ______     Page ",
@@ -309,6 +316,8 @@ const L = {
     deposit: (pct) => `Anzahlung von ${pct} der Miete`,
     onBooking: " – bei der Reservierung",
     ofRent: (pct) => `${pct} der Miete`,
+    fullRent: "Gesamte Miete",
+    lateBooking: (days) => `Anreise in weniger als ${days} Tagen`,
     balance: "Restbetrag der Miete",
     before: (d) => ` – vor dem ${d}`,
     balanceRate: "Miete − Anzahlung",
@@ -320,7 +329,9 @@ const L = {
       ", bei der Anreise zu hinterlegen und gemäß den Allgemeinen Mietbedingungen zurückzugeben; sie ist nicht Teil des Preises des Aufenthalts.",
     validUntil: "Dieses Angebot gilt bis zum ",
     toBook:
-      ". Zur Reservierung senden Sie bitte vor diesem Datum ein auf beiden Seiten unterschriebenes Exemplar zurück (per Post oder eingescannt per E-Mail) und leisten die Anzahlung von ",
+      ". Zur Reservierung senden Sie bitte vor diesem Datum ein auf beiden Seiten unterschriebenes Exemplar zurück (per Post oder eingescannt per E-Mail) und leisten ",
+    theDeposit: "die Anzahlung von ",
+    theFullRent: "die gesamte Miete, d. h. ",
     lapses: (pay) => ` ${pay}. Nach diesem Datum verfällt das Angebot.`,
     classified: (stars, n) => `Ferienunterkunft ${stars} Nr. ${n}`,
     initials: "\tParaphen: ______ / ______     Seite ",
@@ -580,6 +591,8 @@ const longDate = (l, iso) => {
   const weekday = d.toLocaleDateString(l.locale, { weekday: "long", timeZone: "UTC" });
   return `${weekday}${l.locale === "de-DE" ? "," : ""} ${l.date(iso)}`;
 };
+/** Day (ISO) of a moment, as seen by the owners. */
+const parisDay = (date) => new Date(date).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 const nightsBetween = (a, d) => Math.round((Date.parse(d) - Date.parse(a)) / 86400000);
 
 function section(num, title, pageBreakBefore = false) {
@@ -780,7 +793,12 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
   const quote = q ? quoteStay(pricing, request.arrival, request.departure, lang) : null;
   const rent = q ? (typeof request.rent === "number" ? request.rent : (quote?.total ?? null)) : null;
   const rentLabel = typeof request?.rent === "number" ? l.agreed : (quote?.label ?? l.byPeriod);
-  const deposit = rent === null ? null : Math.round(rent * cs.terms.depositPercent) / 100;
+  // Booked less than `balanceDays` before the arrival: the whole rent is due at once (article "Paiement").
+  // Counted from the day of the request, so that downloading the contract again never changes its terms.
+  const late = q !== null && nightsBetween(parisDay(request.createdAt ?? Date.now()), request.arrival) < cs.terms.balanceDays;
+  const deposit = rent === null ? null : late ? rent : Math.round(rent * cs.terms.depositPercent) / 100;
+  // The introduction asks for the deposit to be sent with the contract: here, all of the rent.
+  const intro = fillVars(texts.intro, late ? { ...vars, acompte: l.percent(100) } : vars);
   const balanceDate = q
     ? dateIn(l, new Date(Date.parse(`${request.arrival}T12:00:00Z`) - cs.terms.balanceDays * 86400000).toISOString().slice(0, 10))
     : "";
@@ -898,17 +916,26 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
       }),
       band(l.bandA),
       line([b(l.rent), r(l.forNights(nights))], rentLabel, l.oneStay, amount(rent), { bold: true }),
-      line([r("   ↳ "), b(l.deposit(vars.acompte), { color: TERRA }), r(l.onBooking)], l.ofRent(vars.acompte), "—", amount(deposit), {
-        fill: CREAM,
-        bold: true,
-      }),
-      line(
-        [r("   ↳ "), b(l.balance), r(l.before(balanceDate || DATE_BLANK))],
-        l.balanceRate,
-        "—",
-        amount(rent === null ? null : Math.round((rent - deposit) * 100) / 100),
-        { fill: CREAM, bold: true },
-      ),
+      ...(late
+        ? [
+            line([r("   ↳ "), b(l.fullRent, { color: TERRA }), r(l.onBooking)], l.lateBooking(cs.terms.balanceDays), "—", amount(rent), {
+              fill: CREAM,
+              bold: true,
+            }),
+          ]
+        : [
+            line([r("   ↳ "), b(l.deposit(vars.acompte), { color: TERRA }), r(l.onBooking)], l.ofRent(vars.acompte), "—", amount(deposit), {
+              fill: CREAM,
+              bold: true,
+            }),
+            line(
+              [r("   ↳ "), b(l.balance), r(l.before(balanceDate || DATE_BLANK))],
+              l.balanceRate,
+              "—",
+              amount(rent === null ? null : Math.round((rent - deposit) * 100) / 100),
+              { fill: CREAM, bold: true },
+            ),
+          ]),
       band(l.bandB),
       ...arrival.lines.map((x) => line(x.label, x.tarif, x.qty, x.amount)),
       line([b(l.totalB)], "", "", arrival.total, { fill: CREAM, bold: true }),
@@ -932,9 +959,18 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
     { spacing: { before: 60, after: 40, line: 240 }, alignment: AlignmentType.JUSTIFIED },
   );
 
-  const validation = p([r(l.validUntil), b(DATE_BLANK), r(l.toBook), b(amount(deposit)), r(l.lapses(fill(texts.paymentMethods)))], {
-    alignment: AlignmentType.JUSTIFIED,
-  });
+  const validation = p(
+    [
+      r(l.validUntil),
+      b(DATE_BLANK),
+      r(l.toBook + (late ? l.theFullRent : l.theDeposit)),
+      b(amount(deposit)),
+      r(l.lapses(fill(texts.paymentMethods))),
+    ],
+    {
+      alignment: AlignmentType.JUSTIFIED,
+    },
+  );
 
   // ---------- Conditions générales ----------
   const cg = texts.articles.map((a, n) => art(l, n + 1, fill(a.title), fill(a.text)));
@@ -991,7 +1027,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
             spacing: { before: 60, after: 100 },
             children: [new TextRun({ text: l.title, font: HEAD, size: 26, bold: true, color: INK, characterSpacing: 40 })],
           }),
-          p([r(fill(texts.intro), { italics: true })], { alignment: AlignmentType.JUSTIFIED }),
+          p([r(intro, { italics: true })], { alignment: AlignmentType.JUSTIFIED }),
           section("1", s1),
           parties,
           section("2", s2),

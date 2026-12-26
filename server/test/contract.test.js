@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CONTRACT_LANGS,
   CONTRACT_VARIABLES,
@@ -21,6 +21,7 @@ const stay = {
   address: "2 rue A\n\n 50000 Ville ",
   arrival: "2027-07-10",
   departure: "2027-07-20",
+  createdAt: new Date("2027-03-01T10:00:00Z"),
   adults: 2,
   children: 1,
   babies: 1,
@@ -59,6 +60,45 @@ describe("filled contract", () => {
     expect(content).toContain(
       "2 adulte(s) de plus de 18 ans,  1 enfant(s) de 2 à 17 ans,  1 enfant(s) de moins de 2 ans  –  total : 4 pers.",
     );
+  });
+
+  it.each([
+    [
+      "fr",
+      "Totalité du loyer – à la réservation\narrivée dans moins de 30 jours\n—\n2 000,00 €",
+      "et la totalité du loyer, soit 2 000,00 €",
+      /acompte de 100 %/,
+    ],
+    ["en", "Full rent – on booking\narrival in less than 30 days\n—\n€2,000.00", "and the full rent, i.e. €2,000.00", /deposit of 100%/],
+    [
+      "de",
+      "Gesamte Miete – bei der Reservierung\nAnreise in weniger als 30 Tagen\n—\n2.000,00 €",
+      "leisten die gesamte Miete, d. h. 2.000,00 €",
+      /Anzahlung von 100 %/,
+    ],
+  ])("asks for the whole rent when the arrival is near (%s)", async (lang, line, validation, intro) => {
+    const content = await text({ ...stay, createdAt: new Date("2027-06-20T10:00:00Z") }, { lang });
+    expect(content).toContain(line);
+    expect(content).toContain(validation);
+    expect(content.split("\n").find((x) => intro.test(x))).toBeDefined();
+    expect(content).not.toMatch(/Solde du loyer|Balance of the rent|Restbetrag der Miete –/);
+    expect(content).toContain(lang === "en" ? "€2,497.00" : lang === "de" ? "2.497,00 €" : "2 497,00 €");
+  });
+
+  it("counts the days from the request, in French time", async () => {
+    const late = async (createdAt, settings) => (await text({ ...stay, createdAt }, { settings })).includes("Totalité du loyer");
+    expect(await late("2027-06-10T21:59:00Z")).toBe(false); // 10 June 23:59 in France: 30 days
+    expect(await late("2027-06-10T22:01:00Z")).toBe(true); // 11 June 00:01: 29 days
+    const settings = contractDefaults();
+    settings.terms.balanceDays = 0;
+    expect(await late("2027-07-10T08:00:00Z", settings)).toBe(false);
+  });
+
+  it("counts from today for a request without a date", async () => {
+    vi.useFakeTimers({ now: new Date("2027-07-01T10:00:00Z"), toFake: ["Date"] });
+    const content = await text({ ...stay, createdAt: undefined });
+    vi.useRealTimers();
+    expect(content).toContain("Totalité du loyer");
   });
 
   it("uses the rent agreed by the owners, even free", async () => {
