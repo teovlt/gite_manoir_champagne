@@ -101,6 +101,12 @@ describe("filled contract", () => {
     expect(content).toContain("Totalité du loyer");
   });
 
+  it("runs a long address on, to keep to 2 pages", async () => {
+    expect(await text({ ...stay, address: "Résidence A\nBâtiment C\n50000 Ville" })).toContain(
+      "Adresse : Résidence A, Bâtiment C, 50000 Ville\n",
+    );
+  });
+
   it("uses the rent agreed by the owners, even free", async () => {
     const content = await text({ ...stay, rent: 1000.5 });
     expect(content).toContain("tarif convenu");

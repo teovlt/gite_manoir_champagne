@@ -599,7 +599,7 @@ function section(num, title, pageBreakBefore = false) {
   return new Paragraph({
     keepNext: true,
     pageBreakBefore,
-    spacing: { before: 90, after: 50 },
+    spacing: { before: 70, after: 40 },
     border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: TERRA, space: 2 } },
     children: [
       new TextRun({ text: `${num}  `, font: HEAD, size: 21, bold: true, color: TERRA }),
@@ -611,7 +611,7 @@ function section(num, title, pageBreakBefore = false) {
 function cell(runs, width, o = {}) {
   return new TableCell({
     width: { size: width, type: WidthType.DXA },
-    margins: { top: 35, bottom: 35, left: 90, right: 90 },
+    margins: { top: 12, bottom: 12, left: 80, right: 80 },
     verticalAlign: VerticalAlign.CENTER,
     borders: thinBorders,
     shading: o.fill ? { type: ShadingType.CLEAR, color: "auto", fill: o.fill } : undefined,
@@ -726,7 +726,7 @@ function signatures(l, owner) {
   const col = (who, children) =>
     new TableCell({
       width: { size: half, type: WidthType.DXA },
-      margins: { top: 60, bottom: 60, left: 120, right: 120 },
+      margins: { top: 40, bottom: 40, left: 120, right: 120 },
       borders: thinBorders,
       children: [
         new Paragraph({ spacing: { after: 30 }, children: [b(who, { color: TERRA, size: 18, characterSpacing: 20 })] }),
@@ -738,6 +738,7 @@ function signatures(l, owner) {
     columnWidths: [half, half],
     rows: [
       new TableRow({
+        cantSplit: true, // a signature box must never run over two pages
         children: [
           col(l.owner, [
             p([r(l.signedAt(owner.name, owner.signCity, DATE_BLANK))]),
@@ -812,7 +813,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
   const partyCol = (title, fill, lines) =>
     new TableCell({
       width: { size: half, type: WidthType.DXA },
-      margins: { top: 60, bottom: 60, left: 120, right: 120 },
+      margins: { top: 40, bottom: 40, left: 120, right: 120 },
       borders: thinBorders,
       shading: fill ? { type: ShadingType.CLEAR, color: "auto", fill } : undefined,
       children: [
@@ -820,10 +821,12 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
         ...lines.map(([k, value]) => new Paragraph({ spacing: { after: 30 }, children: [b(k ? `${k}${l.colon}` : ""), value] })),
       ],
     });
-  const addressLines = (request?.address ?? "")
+  const typedAddress = (request?.address ?? "")
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter(Boolean);
+  // A long address runs on, so that the contract keeps to its 2 pages.
+  const addressLines = typedAddress.length > 2 ? [typedAddress.join(", ")] : typedAddress;
   const tenantAddress = addressLines.length
     ? addressLines.map((line, i) => [i ? "" : l.address, r(line)])
     : [
@@ -884,7 +887,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
   ];
 
   // ---------- 3. Tarification ----------
-  const C = [4600, 1950, 2268, 1500];
+  const C = [4750, 2300, 1768, 1500];
   const head = (i, align) => cell([b(l.heads[i], { size: 17, color: GREY })], C[i], { fill: CREAM2, align });
   const band = ([text, sub]) =>
     new TableRow({
@@ -915,7 +918,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
         children: [head(0), head(1, AlignmentType.CENTER), head(2, AlignmentType.CENTER), head(3, AlignmentType.RIGHT)],
       }),
       band(l.bandA),
-      line([b(l.rent), r(l.forNights(nights))], rentLabel, l.oneStay, amount(rent), { bold: true }),
+      line([b(l.rent), r(l.forNights(nights))], [r(rentLabel, { size: SZS })], l.oneStay, amount(rent), { bold: true }),
       ...(late
         ? [
             line([r("   ↳ "), b(l.fullRent, { color: TERRA }), r(l.onBooking)], l.lateBooking(cs.terms.balanceDays), "—", amount(rent), {
@@ -1008,7 +1011,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
     sections: [
       {
         properties: {
-          page: { size: { width: 11906, height: 16838 }, margin: { top: 680, bottom: 680, left: 794, right: 794, footer: 340 } },
+          page: { size: { width: 11906, height: 16838 }, margin: { top: 567, bottom: 624, left: 794, right: 794, footer: 300 } },
         },
         footers: { default: footer },
         children: [
@@ -1024,7 +1027,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
           }),
           new Paragraph({
             alignment: AlignmentType.CENTER,
-            spacing: { before: 60, after: 100 },
+            spacing: { before: 40, after: 60 },
             children: [new TextRun({ text: l.title, font: HEAD, size: 26, bold: true, color: INK, characterSpacing: 40 })],
           }),
           p([r(intro, { italics: true })], { alignment: AlignmentType.JUSTIFIED }),
