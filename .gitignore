@@ -28,3 +28,4 @@ server/data
 server/data-*
 .env
 .claude
+coverage

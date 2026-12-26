@@ -6,3 +6,4 @@ dist
 .git
 .env
 *.log
+server/coverage

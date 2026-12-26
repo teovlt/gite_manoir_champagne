@@ -10,6 +10,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
     "start": "node src/index.js",
     "create-user": "node src/create-user.js",
+    "test": "vitest run --coverage",
     "backup:now": "node --env-file-if-exists=.env src/backup-now.js",
     "backup:restore": "node --env-file-if-exists=.env src/restore.js"
   },
@@ -25,5 +26,10 @@
     "onlyBuiltDependencies": [
       "sharp"
     ]
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^3.2.4",
+    "jszip": "^3.10.1",
+    "vitest": "^3.2.4"
   }
 }

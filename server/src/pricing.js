@@ -177,7 +177,7 @@ export function quoteStay(pricing, arrival, departure, lang = "fr") {
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   if (!pricing?.formulas || !ISO.test(arrival ?? "") || !ISO.test(departure ?? "")) return null;
   const nights = Math.round((Date.parse(departure) - Date.parse(arrival)) / 86400000);
-  if (nights < 1 || nights > 120) return null;
+  if (!(nights >= 1 && nights <= 120)) return null; // also refuses NaN: a date like 2027-13-01
   const week = pricing.formulas.find((f) => f.nights === 7);
   const parts = [];
 

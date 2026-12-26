@@ -207,6 +207,7 @@ mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 ## Scripts
 
 - `pnpm dev` — front en développement
+- `pnpm --dir server test` — tests du contrat et des prix (100 % de couverture exigée sur `contract.js` et `pricing.js`)
 - `pnpm dev:api` — API en développement (rechargement auto, lit `server/.env`)
 - `pnpm build` — build du front
 - `pnpm format` — Prettier
