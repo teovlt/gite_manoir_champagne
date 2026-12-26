@@ -128,7 +128,7 @@ function BookingBar() {
       </form>
       <p className="mt-2.5 text-center text-xs text-stone">
         {t("home.bookingNote")}{" "}
-        <a href="/api/contrat-vierge.docx" download className="font-semibold text-clay">
+        <a href={`/api/contrat-vierge.docx?lang=${lang}`} download className="font-semibold text-clay">
           {t("home.bookingPdf")}
         </a>
         .

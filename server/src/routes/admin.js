@@ -6,7 +6,7 @@ import { hashPassword, rateLimit, sha256, verifyPassword } from "../auth.js";
 import { removeImage, storeImage, upload } from "../files.js";
 import { exportToken, exportUrl, findConflicts, ignoreConflict, syncIcal } from "../ical.js";
 import { mailEnabled, send, sendEmailChange, sendInvitation } from "../mail.js";
-import { CONTRACT_VARIABLES, buildContract, contractFileName, normalizeContract } from "../contract.js";
+import { CONTRACT_VARIABLES, blankContractFileName, buildContract, contractFileName, contractLang, normalizeContract } from "../contract.js";
 import { normalizePricing, quoteStay, uncoveredDays } from "../pricing.js";
 import { BODY_MAX, MAIL_TEMPLATES, SUBJECT_MAX, listTemplates, renderMail, sampleVars, saveTemplate } from "../mail-templates.js";
 import { MIN_PASSWORD, isAdmin, isDeveloper, sendResetLink, sessionUser, startSession } from "./auth.js";
@@ -176,33 +176,38 @@ adminRoutes.patch(
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-async function contractDocx(request, settings) {
+async function contractDocx(request, settings, lang = "fr") {
   const [pricing, saved, site] = await Promise.all([
     getSetting("pricing"),
     settings ?? getContractSettings(),
     getSetting("site", contentSchema.settings),
   ]);
-  return buildContract({ pricing, settings: saved, site, request });
+  return buildContract({ pricing, settings: saved, site, request, lang });
 }
 
-/** Rental contract filled with the request (Word), for the owners to complete and send. */
+/**
+ * Rental contract filled with the request (Word), for the owners to complete and send. It is written
+ * in the language of the site the visitor used; ?lang=fr gives the French version.
+ */
 adminRoutes.get(
   "/requests/:id/contract",
   h(async (req, res) => {
     const request = await col.requests.findOne({ _id: oid(req.params.id) });
     if (!request) return bad(res, "Demande introuvable.", 404);
     if (request.kind === "question") return bad(res, "Une question n'a pas de contrat.");
-    res.setHeader("Content-Disposition", `attachment; filename="${contractFileName(request)}"`);
-    res.type(DOCX).send(await contractDocx(request));
+    const lang = contractLang(req.query.lang ?? request.lang);
+    res.setHeader("Content-Disposition", `attachment; filename="${contractFileName(request, lang)}"`);
+    res.type(DOCX).send(await contractDocx(request, null, lang));
   }),
 );
 
-/** Blank contract, same layout, current prices and conditions. */
+/** Blank contract, same layout, current prices and conditions (?lang=en|de for a translation). */
 adminRoutes.get(
   "/contract",
-  h(async (_req, res) => {
-    res.setHeader("Content-Disposition", 'attachment; filename="contrat-vierge.docx"');
-    res.type(DOCX).send(await contractDocx(null));
+  h(async (req, res) => {
+    const lang = contractLang(req.query.lang);
+    res.setHeader("Content-Disposition", `attachment; filename="${blankContractFileName(lang)}"`);
+    res.type(DOCX).send(await contractDocx(null, null, lang));
   }),
 );
 
@@ -228,8 +233,9 @@ adminRoutes.put(
 adminRoutes.post(
   "/contract-settings/preview",
   h(async (req, res) => {
-    res.setHeader("Content-Disposition", 'attachment; filename="apercu-contrat.docx"');
-    res.type(DOCX).send(await contractDocx(null, normalizeContract(req.body, contractDefaults)));
+    const lang = contractLang(req.query.lang);
+    res.setHeader("Content-Disposition", `attachment; filename="apercu-contrat-${lang}.docx"`);
+    res.type(DOCX).send(await contractDocx(null, normalizeContract(req.body, contractDefaults), lang));
   }),
 );
 

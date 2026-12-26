@@ -157,6 +157,13 @@ function mainSeason(pricing, start, nights) {
   return [...count.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
 
+/** Label of the nights priced as a share of the week price. */
+const PRORATA = {
+  fr: (n) => `${n} nuit${n > 1 ? "s" : ""} (prorata semaine)`,
+  en: (n) => `${n} night${n > 1 ? "s" : ""} (pro rata of a week)`,
+  de: (n) => `${n} ${n > 1 ? "Nächte" : "Nacht"} (anteilig Woche)`,
+};
+
 /**
  * Rent of a stay from the price list. The stay is cut into weeks from the arrival day, then the
  * remaining nights; each part takes the price of the season most of its nights fall in. Remaining
@@ -165,7 +172,8 @@ function mainSeason(pricing, start, nights) {
  * @returns {{ total: number, parts: { label: string, nights: number, season: string, amount: number }[], label: string } | null}
  *          null when the dates are not priced (no season, or no week price for it).
  */
-export function quoteStay(pricing, arrival, departure) {
+export function quoteStay(pricing, arrival, departure, lang = "fr") {
+  const tr = (name) => name?.[lang] || name?.fr || "";
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   if (!pricing?.formulas || !ISO.test(arrival ?? "") || !ISO.test(departure ?? "")) return null;
   const nights = Math.round((Date.parse(departure) - Date.parse(arrival)) / 86400000);
@@ -178,7 +186,7 @@ export function quoteStay(pricing, arrival, departure) {
     const season = mainSeason(pricing, addDays(arrival, 7 * i), 7);
     const amount = season && week?.prices[season.id];
     if (typeof amount !== "number") return null;
-    parts.push({ label: week.name.fr, nights: 7, season: season.name.fr, amount });
+    parts.push({ label: tr(week.name), nights: 7, season: tr(season.name), amount });
   }
 
   const rest = nights % 7;
@@ -186,14 +194,14 @@ export function quoteStay(pricing, arrival, departure) {
     const season = mainSeason(pricing, addDays(arrival, 7 * weeks), rest);
     if (!season) return null;
     const formula = pricing.formulas.find((f) => f.nights === rest && typeof f.prices[season.id] === "number");
-    if (formula) parts.push({ label: formula.name.fr, nights: rest, season: season.name.fr, amount: formula.prices[season.id] });
+    if (formula) parts.push({ label: tr(formula.name), nights: rest, season: tr(season.name), amount: formula.prices[season.id] });
     else {
       const weekPrice = week?.prices[season.id];
       if (typeof weekPrice !== "number") return null;
       parts.push({
-        label: `${rest} nuit${rest > 1 ? "s" : ""} (prorata semaine)`,
+        label: PRORATA[lang]?.(rest) ?? PRORATA.fr(rest),
         nights: rest,
-        season: season.name.fr,
+        season: tr(season.name),
         amount: Math.round((weekPrice * rest) / 7),
       });
     }

@@ -41,7 +41,7 @@ const SCREENS: Record<string, ScreenDoc> = {
       "Répondre au visiteur par e-mail (le bouton ouvre votre messagerie, adresse et objet déjà remplis)",
       "Passer une demande en « Répondue », « Confirmée » ou « Refusée »",
       "Écrire une note interne (le visiteur ne la voit jamais)",
-      "Télécharger le contrat de location pré-rempli, et changer le loyer si vous avez convenu d'un autre prix",
+      "Télécharger le contrat de location pré-rempli, dans la langue du visiteur (ou en français), et changer le loyer si vous avez convenu d'un autre prix",
     ],
     tip: "« Confirmée » bloque automatiquement les dates dans le calendrier : elles ne sont plus proposées sur le site. Changer ensuite le statut (par exemple en « Refusée ») les libère.",
   },
@@ -69,10 +69,10 @@ const SCREENS: Record<string, ScreenDoc> = {
     what: "Le contrat Word envoyé avec chaque demande de réservation, et le contrat vierge à télécharger sur le site.",
     can: [
       "Vos coordonnées de propriétaire, le classement, l'acompte, la caution et les horaires",
-      "Le texte des conditions générales",
+      "Le texte des conditions générales, et sa traduction en anglais et en allemand",
       "Voir l'aperçu du contrat avant d'enregistrer",
     ],
-    tip: "Le contrat existe en français uniquement. Seul un administrateur peut enregistrer des changements ici ; un éditeur peut consulter l'écran.",
+    tip: "Le visiteur reçoit le contrat dans la langue du site qu'il a utilisé (français, anglais ou allemand). Quand vous modifiez un texte en français, mettez aussi sa traduction à jour avec les boutons EN et DE. Seul un administrateur peut enregistrer des changements ici ; un éditeur peut consulter l'écran.",
   },
   "/admin/contenu": {
     what: "Tous les textes du site, page par page, en français, anglais et allemand.",
@@ -173,7 +173,7 @@ const BOOKING_STEPS: [string, string][] = [
   ["Le visiteur envoie une demande", "Depuis la page Contact, avec ses dates, le nombre de personnes et les options souhaitées."],
   [
     "Vous recevez un e-mail",
-    "Avec le détail de la demande, le loyer calculé selon la grille des tarifs et le contrat Word déjà rempli en pièce jointe.",
+    "Avec le détail de la demande, le loyer calculé selon la grille des tarifs et le contrat Word déjà rempli en pièce jointe, dans la langue du visiteur (et en français pour vous s'il a écrit dans une autre langue).",
   ],
   ["Vous répondez", "Dans Demandes : relisez, ajustez le loyer si besoin, téléchargez le contrat et envoyez-le au visiteur."],
   [
@@ -188,6 +188,7 @@ const TRANSLATE: { what: string; where: string; to: string }[] = [
   { what: "Les événements du bandeau", where: "Bannière & événements", to: "/admin/banniere" },
   { what: "Les noms et précisions des saisons", where: "Tarifs", to: "/admin/tarifs" },
   { what: "L'accusé de réception envoyé au visiteur", where: "Modèles d'e-mails", to: "/admin/emails" },
+  { what: "Les textes et articles du contrat de location", where: "Contrat", to: "/admin/contrat" },
 ];
 
 const ROUTINE: { when: string; items: string[] }[] = [
@@ -537,8 +538,7 @@ export function AdminGuide() {
             ))}
           </ul>
           <p className="text-[13px] text-umber">
-            Ne se traduisent pas : le contrat de location (en français), les pages du livre d'or (des images) et les avis Google et Abritel,
-            déjà traduits.
+            Ne se traduisent pas : les pages du livre d'or (des images) et les avis Google et Abritel, déjà traduits.
           </p>
         </AdminCard>
       </Section>

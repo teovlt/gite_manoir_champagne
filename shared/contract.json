@@ -83,5 +83,129 @@
       "title": "Litiges",
       "text": "En cas de désaccord, les parties recherchent d'abord une solution amiable, au besoin avec l'aide des services de Label Manche. À défaut d'accord, le tribunal compétent peut être saisi."
     }
-  ]
+  ],
+  "translations": {
+    "en": {
+      "intro": "Dear Sir or Madam, I am pleased to send you this 2-page holiday rental contract together with the description of the property. If this offer suits you, please return one copy, dated and signed on both pages and preceded by the handwritten words “Read and approved”, together with the deposit of {{acompte}} of the accommodation price.",
+      "lodging": "No pets allowed. ANCV Chèques-Vacances accepted.",
+      "rentIncludes": "The rent includes the use of the gîte and the garden, and water and electricity for normal domestic use; it does not include charging an electric vehicle or washing vehicles.",
+      "paymentMethods": "by bank transfer, cheque payable to {{beneficiaire}}, bank card or Chèques-Vacances",
+      "securityDepositMethod": "in cash",
+      "articles": [
+        {
+          "title": "Booking",
+          "text": "The booking becomes firm once the owner has received, before the deadline stated, a signed copy of the contract and the deposit of {{acompte}} of the accommodation rent. The tenant keeps the second copy. The contract is personal: the tenant may not assign it or sublet the gîte, even in part, without the owner's written consent, failing which the contract will be terminated immediately through the tenant's fault, and the price of the stay will remain due to the owner."
+        },
+        {
+          "title": "Payment",
+          "text": "The deposit ({{acompte}} of the rent) is paid on booking; the balance of the rent is paid no later than {{solde_jours}} days before arrival. The cleaning fee, the tourist tax, any supplement beyond {{capacite}} guests and the options chosen are paid on site, on arrival. For a booking made less than {{solde_jours}} days before arrival, the full rent is paid on booking. If the balance is not paid when due, the owner may, after a reminder left unanswered for {{relance_jours}} days, treat the booking as cancelled by the tenant (article 3)."
+        },
+        {
+          "title": "Cancellation by the tenant",
+          "text": "Any cancellation must be notified to the owner by registered letter or by e-mail with acknowledgement of receipt. Cancellation more than {{annulation_jours}} days before arrival: the deposit is kept by the owner. Cancellation {{annulation_jours}} days or less before arrival: the full accommodation rent remains due. If the tenant does not arrive within 24 hours of the arrival date without notice, the contract is terminated, the sums paid are kept and the owner may re-let the gîte. A shortened stay gives no right to a refund. If an official ban on travel or on receiving the public (lockdown, administrative closure) covers the dates of the stay, the sums paid are refunded. The tenant is advised to take out cancellation insurance."
+        },
+        {
+          "title": "Cancellation by the owner",
+          "text": "If the owner cancels the rental, the owner immediately refunds the tenant all sums paid."
+        },
+        {
+          "title": "Arrival and departure",
+          "text": "Arrival is from {{arrivee}} and departure no later than {{depart}}, unless agreed in advance. The tenant informs the owner in case of late arrival. The rental is for a fixed period: the tenant has no right to remain in the premises after the end of the stay."
+        },
+        {
+          "title": "Security deposit",
+          "text": "A security deposit of {{caution}} {{mode_caution}} is handed over on arrival. It is not a payment of the rent or of the options. It is returned after the check-out inspection, less, on presentation of supporting documents, the cost of repairs, additional cleaning, or replacing broken or missing items. If the tenant leaves outside the scheduled hours, preventing the check-out inspection, it is sent back within {{restitution_jours}} days at most. If the damage exceeds this amount, the tenant undertakes to pay the difference."
+        },
+        {
+          "title": "Condition report, inventory and cleaning",
+          "text": "A condition report and an inventory are drawn up jointly on arrival and on departure. The tenant looks after the gîte during the stay and leaves it tidy, with the dishes washed and put away and the bins emptied. The cleaning fee of {{menage}} covers end-of-stay cleaning; it does not cover restoration made necessary by abnormal use."
+        },
+        {
+          "title": "Occupancy and use of the premises",
+          "text": "The tenant undertakes: not to exceed the number of occupants stated in the contract without the owner's consent; to use the premises peacefully and respect the neighbours; not to bring any animals (otherwise access may be refused, and the termination of the contract is then attributable to the tenant); to vacate the premises on the agreed date and at the agreed time."
+        },
+        {
+          "title": "Spa and facilities",
+          "text": "The outdoor spa (hot tub) and the outdoor facilities are used under the tenant's responsibility, following the instructions displayed; children must always be accompanied and supervised there by an adult."
+        },
+        {
+          "title": "Insurance",
+          "text": "The tenant is liable for any damage caused by themselves or by the people accompanying them. The tenant must be covered by third-party liability insurance for holiday stays (often included in home insurance) and be able to prove it on request."
+        },
+        {
+          "title": "Tourist tax",
+          "text": "The tourist tax, set by the Communauté de communes (local authority), is due for each person over 18, per night. It is paid to the owner, who passes it on to the local authority."
+        },
+        {
+          "title": "Personal data",
+          "text": "The tenant's information is used only to manage the booking and for the owner's legal obligations; it is never passed on to third parties for commercial purposes. The tenant may access or correct it on request."
+        },
+        {
+          "title": "Disputes",
+          "text": "In the event of disagreement, the parties first seek an amicable solution, if necessary with the help of Label Manche. Failing agreement, the matter may be brought before the competent court."
+        }
+      ]
+    },
+    "de": {
+      "intro": "Sehr geehrte Damen und Herren, gerne sende ich Ihnen diesen zweiseitigen Mietvertrag für eine Ferienunterkunft sowie die Beschreibung der Unterkunft. Wenn Ihnen dieses Angebot zusagt, senden Sie mir bitte ein auf beiden Seiten datiertes und unterschriebenes Exemplar mit dem handschriftlichen Vermerk „Gelesen und genehmigt“ zurück, zusammen mit der Anzahlung von {{acompte}} des Mietpreises der Unterkunft.",
+      "lodging": "Haustiere nicht erlaubt. ANCV-Chèques-Vacances werden angenommen.",
+      "rentIncludes": "Die Miete umfasst die Nutzung des Ferienhauses und des Gartens sowie Wasser und Strom für den normalen Haushaltsgebrauch; nicht enthalten sind das Laden eines Elektrofahrzeugs und das Waschen von Fahrzeugen.",
+      "paymentMethods": "per Überweisung, per Scheck zahlbar an {{beneficiaire}}, per Bankkarte oder mit Chèques-Vacances",
+      "securityDepositMethod": "in bar",
+      "articles": [
+        {
+          "title": "Reservierung",
+          "text": "Die Reservierung wird verbindlich, sobald der Vermieter vor der angegebenen Frist ein unterschriebenes Exemplar des Vertrags und die Anzahlung von {{acompte}} des Mietpreises der Unterkunft erhalten hat. Der Mieter behält das zweite Exemplar. Der Vertrag ist persönlich: Der Mieter darf ihn ohne schriftliche Zustimmung des Vermieters weder abtreten noch das Ferienhaus ganz oder teilweise untervermieten; andernfalls wird der Vertrag sofort zu seinen Lasten aufgelöst, und der Preis des Aufenthalts verbleibt beim Vermieter."
+        },
+        {
+          "title": "Zahlung",
+          "text": "Die Anzahlung ({{acompte}} der Miete) wird bei der Reservierung geleistet; der Restbetrag der Miete ist spätestens {{solde_jours}} Tage vor der Anreise zu zahlen. Die Endreinigung, die Kurtaxe, ein etwaiger Zuschlag für mehr als {{capacite}} Personen und die gewählten Optionen werden vor Ort bei der Anreise bezahlt. Bei einer Reservierung weniger als {{solde_jours}} Tage vor der Anreise ist die gesamte Miete bei der Reservierung zu zahlen. Wird der Restbetrag bei Fälligkeit nicht gezahlt, kann der Vermieter die Reservierung nach einer Mahnung, die {{relance_jours}} Tage lang ohne Wirkung geblieben ist, als vom Mieter storniert betrachten (Artikel 3)."
+        },
+        {
+          "title": "Stornierung durch den Mieter",
+          "text": "Jede Stornierung ist dem Vermieter per Einschreiben oder per E-Mail mit Empfangsbestätigung mitzuteilen. Stornierung mehr als {{annulation_jours}} Tage vor der Anreise: Die Anzahlung verbleibt beim Vermieter. Stornierung {{annulation_jours}} Tage oder weniger vor der Anreise: Die gesamte Miete der Unterkunft bleibt geschuldet. Erscheint der Mieter nicht innerhalb von 24 Stunden nach dem Anreisedatum, ohne Bescheid zu geben, wird der Vertrag aufgelöst, die gezahlten Beträge verbleiben beim Vermieter, und dieser kann das Ferienhaus anderweitig vermieten. Ein verkürzter Aufenthalt berechtigt zu keiner Erstattung. Gilt während der Aufenthaltsdaten ein behördliches Reise- oder Beherbergungsverbot (Lockdown, behördliche Schließung), werden die gezahlten Beträge erstattet. Dem Mieter wird empfohlen, eine Reiserücktrittsversicherung abzuschließen."
+        },
+        {
+          "title": "Stornierung durch den Vermieter",
+          "text": "Storniert der Vermieter die Vermietung, erstattet er dem Mieter unverzüglich alle gezahlten Beträge."
+        },
+        {
+          "title": "Anreise und Abreise",
+          "text": "Die Anreise erfolgt ab {{arrivee}}, die Abreise spätestens um {{depart}}, sofern nichts anderes vereinbart ist. Der Mieter benachrichtigt den Vermieter bei später Anreise. Die Vermietung erfolgt für eine bestimmte Dauer: Der Mieter hat nach Ende des Aufenthalts kein Recht, in der Unterkunft zu verbleiben."
+        },
+        {
+          "title": "Kaution",
+          "text": "Bei der Anreise wird eine Kaution von {{caution}} {{mode_caution}} hinterlegt. Sie gilt nicht als Zahlung der Miete oder der Optionen. Sie wird nach der Abnahme bei der Abreise zurückgegeben, abzüglich – gegen Nachweis – der Kosten für Instandsetzung, zusätzliche Reinigung oder den Ersatz zerbrochener oder fehlender Gegenstände. Verhindert eine Abreise außerhalb der vorgesehenen Zeiten die Abnahme, wird sie innerhalb von höchstens {{restitution_jours}} Tagen zurückgesandt. Übersteigen die Schäden diesen Betrag, verpflichtet sich der Mieter, die Differenz zu zahlen."
+        },
+        {
+          "title": "Übergabeprotokoll, Inventar und Reinigung",
+          "text": "Bei der Anreise und bei der Abreise werden gemeinsam ein Übergabeprotokoll und ein Inventar erstellt. Der Mieter hält das Ferienhaus während des Aufenthalts in Ordnung und hinterlässt es aufgeräumt, mit gespültem und weggeräumtem Geschirr und geleerten Mülleimern. Die Endreinigung von {{menage}} deckt die Reinigung am Ende des Aufenthalts ab, nicht jedoch eine Instandsetzung infolge unsachgemäßer Nutzung."
+        },
+        {
+          "title": "Belegung und Nutzung der Räume",
+          "text": "Der Mieter verpflichtet sich: die im Vertrag angegebene Personenzahl nicht ohne Zustimmung des Vermieters zu überschreiten; die Räume friedlich zu nutzen und die Nachbarschaft zu respektieren; keine Tiere mitzubringen (andernfalls kann der Zugang verweigert werden, und die Auflösung des Vertrags geht dann zu Lasten des Mieters); die Räume zum vereinbarten Datum und zur vereinbarten Uhrzeit zu verlassen."
+        },
+        {
+          "title": "Whirlpool und Ausstattung",
+          "text": "Der Außenwhirlpool (Jacuzzi) und die Außenanlagen werden unter der Verantwortung des Mieters und unter Beachtung der ausgehängten Hinweise genutzt; Kinder müssen dort stets von einem Erwachsenen begleitet und beaufsichtigt werden."
+        },
+        {
+          "title": "Versicherung",
+          "text": "Der Mieter haftet für Schäden, die er selbst oder seine Begleitpersonen verursachen. Er muss über eine Haftpflichtversicherung verfügen, die Ferienaufenthalte abdeckt, und dies auf Verlangen nachweisen können."
+        },
+        {
+          "title": "Kurtaxe",
+          "text": "Die von der Communauté de communes (Gemeindeverband) festgelegte Kurtaxe ist für jede Person über 18 Jahre und pro Nacht zu entrichten. Sie wird an den Vermieter gezahlt, der sie an die Gemeinde abführt."
+        },
+        {
+          "title": "Personenbezogene Daten",
+          "text": "Die Angaben des Mieters dienen ausschließlich der Verwaltung der Reservierung und den gesetzlichen Pflichten des Vermieters; sie werden niemals zu kommerziellen Zwecken an Dritte weitergegeben. Der Mieter kann sie auf einfache Anfrage einsehen oder berichtigen lassen."
+        },
+        {
+          "title": "Streitigkeiten",
+          "text": "Bei Meinungsverschiedenheiten suchen die Parteien zunächst eine gütliche Lösung, bei Bedarf mit Unterstützung von Label Manche. Kommt keine Einigung zustande, kann das zuständige Gericht angerufen werden."
+        }
+      ]
+    }
+  }
 }

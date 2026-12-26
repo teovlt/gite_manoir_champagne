@@ -277,7 +277,11 @@ function ContactForm() {
         <Button type="submit" variant="clay" size="pillMd" className="px-8" disabled={sending}>
           {sending ? t("contact.sending") : t("contact.send")}
         </Button>
-        <a href="/api/contrat-vierge.docx" download className="flex items-center gap-1.5 text-xs tracking-[0.5px] text-umber hover:text-clay">
+        <a
+          href={`/api/contrat-vierge.docx?lang=${lang}`}
+          download
+          className="flex items-center gap-1.5 text-xs tracking-[0.5px] text-umber hover:text-clay"
+        >
           <svg
             width="16"
             height="16"

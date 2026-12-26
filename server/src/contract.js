@@ -21,27 +21,401 @@ import { quoteStay } from "./pricing.js";
  * Contrat de location saisonnière (Word), rempli avec une demande de réservation du site.
  * Sans demande, on obtient le contrat vierge. Le loyer vient de la grille par saison (admin › Tarifs),
  * ou du montant fixé par les propriétaires sur la demande ; acompte, solde et total en découlent.
+ * Le contrat existe en français, anglais et allemand : le visiteur le reçoit dans la langue du site
+ * qu'il a utilisé. Les textes modifiables (introduction, articles…) ont leur traduction dans
+ * admin › Contrat ; une traduction laissée vide reprend le texte français.
  */
 
-/** Hour as written in a French contract: 16 → "16 h". */
-const hour = (h) => `${h} h`;
-const isoToFr = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join("/") : "");
+export const CONTRACT_LANGS = ["fr", "en", "de"];
+const TRANSLATED = ["en", "de"];
+export const contractLang = (lang) => (CONTRACT_LANGS.includes(lang) ? lang : "fr");
 
-/** Values that the texts of the contract can use as {{variable}}. */
-export function contractVars(settings, pricing) {
+const NBSP = /[\u00a0\u202f]/g;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Fixed wording of the contract, per language. */
+const L = {
+  fr: {
+    locale: "fr-FR",
+    hour: (h) => `${h} h`,
+    percent: (n) => `${n} %`,
+    money: (n) => `${n} €`,
+    blankMoney: "………… €",
+    date: (iso) => iso.split("-").reverse().join("/"),
+    colon: " : ",
+    yes: "oui",
+    no: "non",
+    cleaning: "Forfait ménage de fin de séjour",
+    mandatory: "obligatoire",
+    tax: "Taxe de séjour",
+    taxWho: " (adultes de plus de 18 ans)",
+    taxRate: (p) => `${p} / adulte / nuit`,
+    taxQty: (a, n) => `${a} ad. × ${n} n.`,
+    extra: (c) => `Supplément au-delà de ${c} personnes`,
+    extraRate: (p) => `${p} / pers. / nuit`,
+    extraQty: (x, n) => `${x} p. × ${n} n.`,
+    option: "Option ",
+    perPerson: (p) => `${p} / pers.`,
+    people: (n) => `${n} p.`,
+    sheets: "location de draps",
+    towels: "linge de toilette",
+    towelsDetail: " (drap de bain, serviette, gant)",
+    spa: "spa extérieur (jacuzzi)",
+    spaRange: (a, b) => `de ${a} à ${b}`,
+    byLength: "selon la durée",
+    heating: "forfait chauffage",
+    week: " (semaine)",
+    weekend: " (week-end)",
+    heatingRates: (w, we) => `${w} sem. / ${we} w.-e.`,
+    charging: "recharge de véhicule électrique",
+    perCharge: (p) => `${p} / recharge`,
+    byUse: "selon usage",
+    horse: "cheval au pré",
+    perHorse: (p) => `${p} / cheval / jour`,
+    byNumber: "selon nombre",
+    owner: "LE PROPRIÉTAIRE",
+    tenant: "LE LOCATAIRE",
+    signedAt: (name, city, date) => `${name} – fait à ${city}, le ${date}`,
+    signature: "Signature :",
+    tenantSigned: "Nom : ……………………… fait à ……………… le __ / __ / 20__",
+    tenantSignature: "Signature précédée de la mention manuscrite « Lu et approuvé » :",
+    article: "Article",
+    name: "Nom",
+    fullName: "Nom, prénom",
+    address: "Adresse",
+    phone: "Téléphone",
+    email: "E-mail",
+    lodgingLabel: "Logement : ",
+    lodging: ({ address, stars, capacity, since }) =>
+      `gîte rural « Manoir de la Champagne », ${address}, meublé de tourisme classé ${stars} étoile${stars > 1 ? "s" : ""} (${capacity} personnes)${since ? ` depuis le ${since}` : ""}.`,
+    arrival: "Arrivée : ",
+    departure: "Départ : ",
+    onBlank: (d) => `le ${d}`,
+    from: (h) => ` à partir de ${h}`,
+    until: (h) => ` au plus tard à ${h}`,
+    nights: (n) => (n === null ? "____ nuits" : `${n} nuit${n === 1 ? "" : "s"}`),
+    occupantsLabel: "Occupants : ",
+    occupants: (a, c, b, t) =>
+      `${a} adulte(s) de plus de 18 ans,  ${c} enfant(s) de 2 à 17 ans,  ${b} enfant(s) de moins de 2 ans  –  total : ${t} pers.`,
+    heads: ["Désignation", "Tarif", "Choix / quantité", "Montant"],
+    bandA: ["A.  HÉBERGEMENT", "réglé avant l'arrivée"],
+    rent: "Loyer de l'hébergement",
+    forNights: (nights) => ` pour ${nights}`,
+    agreed: "tarif convenu",
+    byPeriod: "selon la période",
+    oneStay: "1 séjour",
+    deposit: (pct) => `Acompte de ${pct} du loyer`,
+    onBooking: " – à la réservation",
+    ofRent: (pct) => `${pct} du loyer`,
+    balance: "Solde du loyer",
+    before: (d) => ` – avant le ${d}`,
+    balanceRate: "loyer − acompte",
+    bandB: ["B.  FORFAITS, OPTIONS ET TAXE", "réglés sur place, à l'arrivée au gîte"],
+    totalB: "Total à régler à l'arrivée (B)",
+    total: "COÛT TOTAL DU SÉJOUR  (A + B)",
+    securityDeposit: "Dépôt de garantie : ",
+    securityDepositEnd: ", remis à l'arrivée et restitué selon les conditions générales ; il ne fait pas partie du prix du séjour.",
+    validUntil: "Cette proposition est valable jusqu'au ",
+    toBook:
+      ". Pour réserver, retournez avant cette date un exemplaire signé sur les 2 pages (courrier ou scan par e-mail) et l'acompte de ",
+    lapses: (pay) => ` ${pay}. Passé cette date, la proposition est caduque.`,
+    classified: (stars, n) => `Meublé de tourisme ${stars} n° ${n}`,
+    initials: "\tParaphes : ______ / ______     Page ",
+    docTitle: "Contrat de location saisonnière – Manoir de la Champagne",
+    tagline: (stars, c) => `Gîte rural  ·  Meublé de tourisme classé ${stars}  ·  ${c} personnes  ·  Millières (Manche)`,
+    title: "CONTRAT DE LOCATION SAISONNIÈRE",
+    sections: [
+      "Les parties",
+      "Le logement, les dates et les occupants",
+      "Prix du séjour et modalités de paiement",
+      "Validation de la réservation",
+      "Conditions générales de location",
+      "Acceptation",
+    ],
+    acceptance:
+      "Fait en deux exemplaires. Les parties déclarent avoir pris connaissance des 2 pages du présent contrat et de l'état descriptif du logement, et en accepter toutes les clauses.",
+    file: "contrat",
+    blankFile: "contrat-location-manoir-de-la-champagne.docx",
+  },
+  en: {
+    locale: "en-GB",
+    hour: (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "am" : "pm"}`),
+    percent: (n) => `${n}%`,
+    money: (n) => `€${n}`,
+    blankMoney: "€ …………",
+    date: (iso) => iso.split("-").reverse().join("/"),
+    colon: ": ",
+    yes: "yes",
+    no: "no",
+    cleaning: "End-of-stay cleaning fee",
+    mandatory: "mandatory",
+    tax: "Tourist tax",
+    taxWho: " (adults over 18)",
+    taxRate: (p) => `${p} / adult / night`,
+    taxQty: (a, n) => `${a} ad. × ${n} nts`,
+    extra: (c) => `Supplement beyond ${c} guests`,
+    extraRate: (p) => `${p} / pers. / night`,
+    extraQty: (x, n) => `${x} p. × ${n} nts`,
+    option: "Option: ",
+    perPerson: (p) => `${p} / pers.`,
+    people: (n) => `${n} p.`,
+    sheets: "bed linen hire",
+    towels: "towels",
+    towelsDetail: " (bath sheet, towel, washcloth)",
+    spa: "outdoor spa (hot tub)",
+    spaRange: (a, b) => `from ${a} to ${b}`,
+    byLength: "depending on length",
+    heating: "heating package",
+    week: " (week)",
+    weekend: " (weekend)",
+    heatingRates: (w, we) => `${w} week / ${we} wknd`,
+    charging: "electric vehicle charging",
+    perCharge: (p) => `${p} / charge`,
+    byUse: "according to use",
+    horse: "horse in the paddock",
+    perHorse: (p) => `${p} / horse / day`,
+    byNumber: "according to number",
+    owner: "THE OWNER",
+    tenant: "THE TENANT",
+    signedAt: (name, city, date) => `${name} – signed at ${city}, on ${date}`,
+    signature: "Signature:",
+    tenantSigned: "Name: ……………………… signed at ……………… on __ / __ / 20__",
+    tenantSignature: "Signature preceded by the handwritten words “Read and approved”:",
+    article: "Article",
+    name: "Name",
+    fullName: "Full name",
+    address: "Address",
+    phone: "Phone",
+    email: "E-mail",
+    lodgingLabel: "Property: ",
+    lodging: ({ address, stars, capacity, since }) =>
+      `gîte “Manoir de la Champagne”, ${address}, furnished tourist accommodation rated ${stars} star${stars > 1 ? "s" : ""} (${capacity} guests)${since ? ` since ${since}` : ""}.`,
+    arrival: "Arrival: ",
+    departure: "Departure: ",
+    onBlank: (d) => `on ${d}`,
+    from: (h) => ` from ${h}`,
+    until: (h) => ` by ${h} at the latest`,
+    nights: (n) => (n === null ? "____ nights" : `${n} night${n === 1 ? "" : "s"}`),
+    occupantsLabel: "Guests: ",
+    occupants: (a, c, b, t) => `${a} adult(s) over 18,  ${c} child(ren) aged 2 to 17,  ${b} child(ren) under 2  –  total: ${t} guests`,
+    heads: ["Item", "Rate", "Choice / quantity", "Amount"],
+    bandA: ["A.  ACCOMMODATION", "paid before arrival"],
+    rent: "Accommodation rent",
+    forNights: (nights) => ` for ${nights}`,
+    agreed: "agreed rate",
+    byPeriod: "depending on dates",
+    oneStay: "1 stay",
+    deposit: (pct) => `Deposit of ${pct} of the rent`,
+    onBooking: " – on booking",
+    ofRent: (pct) => `${pct} of the rent`,
+    balance: "Balance of the rent",
+    before: (d) => ` – before ${d}`,
+    balanceRate: "rent − deposit",
+    bandB: ["B.  FEES, OPTIONS AND TAX", "paid on site, on arrival at the gîte"],
+    totalB: "Total payable on arrival (B)",
+    total: "TOTAL COST OF THE STAY  (A + B)",
+    securityDeposit: "Security deposit: ",
+    securityDepositEnd: ", handed over on arrival and returned under the general terms; it is not part of the price of the stay.",
+    validUntil: "This offer is valid until ",
+    toBook: ". To book, return before this date a copy signed on both pages (by post or scanned by e-mail) and the deposit of ",
+    lapses: (pay) => ` ${pay}. After this date, the offer lapses.`,
+    classified: (stars, n) => `Furnished tourist accommodation ${stars} no. ${n}`,
+    initials: "\tInitials: ______ / ______     Page ",
+    docTitle: "Holiday rental contract – Manoir de la Champagne",
+    tagline: (stars, c) => `Gîte  ·  Rated furnished tourist accommodation ${stars}  ·  ${c} guests  ·  Millières (Manche, Normandy)`,
+    title: "HOLIDAY RENTAL CONTRACT",
+    sections: [
+      "The parties",
+      "The property, the dates and the guests",
+      "Price of the stay and payment terms",
+      "Confirming the booking",
+      "General terms and conditions",
+      "Acceptance",
+    ],
+    acceptance:
+      "Made in two copies. The parties declare that they have read the 2 pages of this contract and the description of the property, and accept all of its terms.",
+    file: "contract",
+    blankFile: "rental-contract-manoir-de-la-champagne.docx",
+  },
+  de: {
+    locale: "de-DE",
+    hour: (h) => `${h} Uhr`,
+    percent: (n) => `${n} %`,
+    money: (n) => `${n} €`,
+    blankMoney: "………… €",
+    date: (iso) => iso.split("-").reverse().join("."),
+    colon: ": ",
+    yes: "ja",
+    no: "nein",
+    cleaning: "Endreinigung",
+    mandatory: "obligatorisch",
+    tax: "Kurtaxe",
+    taxWho: " (Erwachsene über 18 Jahre)",
+    taxRate: (p) => `${p} / Erw. / Nacht`,
+    taxQty: (a, n) => `${a} Erw. × ${n} N.`,
+    extra: (c) => `Zuschlag für mehr als ${c} Personen`,
+    extraRate: (p) => `${p} / Pers. / Nacht`,
+    extraQty: (x, n) => `${x} P. × ${n} N.`,
+    option: "Option: ",
+    perPerson: (p) => `${p} / Pers.`,
+    people: (n) => `${n} P.`,
+    sheets: "Bettwäsche",
+    towels: "Handtücher",
+    towelsDetail: " (Badetuch, Handtuch, Waschlappen)",
+    spa: "Außenwhirlpool (Jacuzzi)",
+    spaRange: (a, b) => `von ${a} bis ${b}`,
+    byLength: "je nach Dauer",
+    heating: "Heizpauschale",
+    week: " (Woche)",
+    weekend: " (Wochenende)",
+    heatingRates: (w, we) => `${w} Woche / ${we} WE`,
+    charging: "Laden eines Elektroautos",
+    perCharge: (p) => `${p} / Ladung`,
+    byUse: "nach Verbrauch",
+    horse: "Pferd auf der Weide",
+    perHorse: (p) => `${p} / Pferd / Tag`,
+    byNumber: "je nach Anzahl",
+    owner: "DER VERMIETER",
+    tenant: "DER MIETER",
+    signedAt: (name, city, date) => `${name} – ${city}, den ${date}`,
+    signature: "Unterschrift:",
+    tenantSigned: "Name: ……………………… Ort: ……………… Datum: __ / __ / 20__",
+    tenantSignature: "Unterschrift mit dem handschriftlichen Vermerk „Gelesen und genehmigt“:",
+    article: "Artikel",
+    name: "Name",
+    fullName: "Name, Vorname",
+    address: "Adresse",
+    phone: "Telefon",
+    email: "E-Mail",
+    lodgingLabel: "Unterkunft: ",
+    lodging: ({ address, stars, capacity, since }) =>
+      `Ferienhaus (gîte rural) „Manoir de la Champagne“, ${address}, klassifizierte Ferienunterkunft mit ${stars} Stern${stars > 1 ? "en" : ""} (${capacity} Personen)${since ? ` seit dem ${since}` : ""}.`,
+    arrival: "Anreise: ",
+    departure: "Abreise: ",
+    onBlank: (d) => `am ${d}`,
+    from: (h) => ` ab ${h}`,
+    until: (h) => ` spätestens um ${h}`,
+    nights: (n) => (n === null ? "____ Nächte" : `${n} ${n === 1 ? "Nacht" : "Nächte"}`),
+    occupantsLabel: "Personen: ",
+    occupants: (a, c, b, t) =>
+      `${a} Erwachsene(r) über 18 Jahre,  ${c} Kind(er) von 2 bis 17 Jahren,  ${b} Kind(er) unter 2 Jahren  –  insgesamt: ${t} Pers.`,
+    heads: ["Leistung", "Preis", "Auswahl / Menge", "Betrag"],
+    bandA: ["A.  UNTERKUNFT", "vor der Anreise zu zahlen"],
+    rent: "Miete der Unterkunft",
+    forNights: (nights) => ` für ${nights}`,
+    agreed: "vereinbarter Preis",
+    byPeriod: "je nach Zeitraum",
+    oneStay: "1 Aufenthalt",
+    deposit: (pct) => `Anzahlung von ${pct} der Miete`,
+    onBooking: " – bei der Reservierung",
+    ofRent: (pct) => `${pct} der Miete`,
+    balance: "Restbetrag der Miete",
+    before: (d) => ` – vor dem ${d}`,
+    balanceRate: "Miete − Anzahlung",
+    bandB: ["B.  PAUSCHALEN, OPTIONEN UND KURTAXE", "vor Ort bei der Anreise zu zahlen"],
+    totalB: "Bei der Anreise zu zahlen (B)",
+    total: "GESAMTKOSTEN DES AUFENTHALTS  (A + B)",
+    securityDeposit: "Kaution: ",
+    securityDepositEnd:
+      ", bei der Anreise zu hinterlegen und gemäß den Allgemeinen Mietbedingungen zurückzugeben; sie ist nicht Teil des Preises des Aufenthalts.",
+    validUntil: "Dieses Angebot gilt bis zum ",
+    toBook:
+      ". Zur Reservierung senden Sie bitte vor diesem Datum ein auf beiden Seiten unterschriebenes Exemplar zurück (per Post oder eingescannt per E-Mail) und leisten die Anzahlung von ",
+    lapses: (pay) => ` ${pay}. Nach diesem Datum verfällt das Angebot.`,
+    classified: (stars, n) => `Ferienunterkunft ${stars} Nr. ${n}`,
+    initials: "\tParaphen: ______ / ______     Seite ",
+    docTitle: "Mietvertrag für eine Ferienunterkunft – Manoir de la Champagne",
+    tagline: (stars, c) => `Ferienhaus  ·  Klassifizierte Ferienunterkunft ${stars}  ·  ${c} Personen  ·  Millières (Manche, Normandie)`,
+    title: "MIETVERTRAG FÜR EINE FERIENUNTERKUNFT",
+    sections: [
+      "Die Parteien",
+      "Unterkunft, Daten und Personen",
+      "Preis des Aufenthalts und Zahlungsbedingungen",
+      "Bestätigung der Reservierung",
+      "Allgemeine Mietbedingungen",
+      "Annahme",
+    ],
+    acceptance:
+      "In zwei Exemplaren ausgefertigt. Die Parteien erklären, die 2 Seiten dieses Vertrags und die Beschreibung der Unterkunft gelesen zu haben und alle Bestimmungen anzunehmen.",
+    file: "mietvertrag",
+    blankFile: "mietvertrag-manoir-de-la-champagne.docx",
+  },
+};
+
+/** Wording of the contract in a language (French when unknown). */
+const words = (lang) => L[contractLang(lang)];
+
+/** The owner's title as set in French (admin › Contrat), in the other languages. */
+const CIVILITY = {
+  en: {
+    madame: "Mrs",
+    mme: "Mrs",
+    mademoiselle: "Miss",
+    monsieur: "Mr",
+    "m.": "Mr",
+    "madame et monsieur": "Mr and Mrs",
+    "monsieur et madame": "Mr and Mrs",
+  },
+  de: {
+    madame: "Frau",
+    mme: "Frau",
+    mademoiselle: "Frau",
+    monsieur: "Herr",
+    "m.": "Herr",
+    "madame et monsieur": "Frau und Herr",
+    "monsieur et madame": "Herr und Frau",
+  },
+};
+const civilityIn = (lang, civility) => CIVILITY[lang]?.[civility.trim().toLowerCase()] ?? civility;
+
+/** Amount with cents: "1 234,50 €", "€1,234.50", "1.234,50 €". */
+const euroIn = (l, n) => l.money(n.toLocaleString(l.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(NBSP, " "));
+/** Whole euros stay whole ("350 €"), otherwise with cents. */
+const priceIn = (l, n) => (Number.isInteger(n) ? l.money(n.toLocaleString(l.locale).replace(NBSP, " ")) : euroIn(l, n));
+const dateIn = (l, iso) => (ISO.test(iso ?? "") ? l.date(iso) : "");
+
+/**
+ * Texts of the contract in one language: the French settings, or their translation; a translated
+ * text left empty falls back to the French one.
+ */
+export function localizedTexts(cs, lang) {
+  const fr = {
+    intro: cs.texts.intro,
+    lodging: cs.texts.lodging,
+    rentIncludes: cs.texts.rentIncludes,
+    paymentMethods: cs.terms.paymentMethods,
+    securityDepositMethod: cs.terms.securityDepositMethod,
+    articles: cs.articles,
+  };
+  const tr = contractLang(lang) === "fr" ? null : cs.translations?.[lang];
+  if (!tr) return fr;
+  const pick = (k) => tr[k] || fr[k];
+  return {
+    intro: pick("intro"),
+    lodging: pick("lodging"),
+    rentIncludes: pick("rentIncludes"),
+    paymentMethods: pick("paymentMethods"),
+    securityDepositMethod: pick("securityDepositMethod"),
+    articles: fr.articles.map((a, i) => ({ title: tr.articles?.[i]?.title || a.title, text: tr.articles?.[i]?.text || a.text })),
+  };
+}
+
+/** Values that the texts of the contract can use as {{variable}}, written in the contract's language. */
+export function contractVars(settings, pricing, lang = "fr") {
+  const l = words(lang);
   const t = settings.terms;
   const cleaning = pricing.extras.find((x) => x.id === "menage")?.price ?? 0;
   return {
-    acompte: `${t.depositPercent} %`,
+    acompte: l.percent(t.depositPercent),
     solde_jours: String(t.balanceDays),
-    caution: price(t.securityDeposit),
-    mode_caution: t.securityDepositMethod,
-    arrivee: hour(t.checkIn),
-    depart: hour(t.checkOut),
+    caution: priceIn(l, t.securityDeposit),
+    mode_caution: localizedTexts(settings, lang).securityDepositMethod,
+    arrivee: l.hour(t.checkIn),
+    depart: l.hour(t.checkOut),
     annulation_jours: String(t.cancellationDays),
     relance_jours: String(t.reminderDays),
     restitution_jours: String(t.depositReturnDays),
-    menage: price(cleaning),
+    menage: priceIn(l, cleaning),
     capacite: String(settings.classement.capacity),
     beneficiaire: settings.owner.payableTo,
     proprietaire: settings.owner.name,
@@ -80,6 +454,38 @@ const cleanMoney = (v) => {
   return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null;
 };
 
+/** Translated texts and their maximum length (the French ones live in `texts` and `terms`). */
+const TR_FIELDS = { intro: 1500, lodging: 500, rentIncludes: 800, paymentMethods: 400, securityDepositMethod: 80 };
+const frText = (value, key) => (key in value.texts ? value.texts[key] : value.terms[key]);
+
+/**
+ * Translation of the editable texts into one language, article by article in the order of the French
+ * ones. A text left empty falls back to the French one. Settings saved before translations existed
+ * get the default translation of every text still identical to the default French one.
+ */
+function normalizeTranslation(input, lang, value, defaults) {
+  const def = defaults.translations?.[lang] ?? {};
+  if (input && typeof input === "object") {
+    const articles = Array.isArray(input.articles) ? input.articles : [];
+    return {
+      ...Object.fromEntries(Object.entries(TR_FIELDS).map(([k, max]) => [k, cleanText(input[k], max) ?? ""])),
+      articles: value.articles.map((_, i) => ({
+        title: cleanText(articles[i]?.title, 120) ?? "",
+        text: cleanText(articles[i]?.text, 3000) ?? "",
+      })),
+    };
+  }
+  const same = (a, b) => (a ?? "").trim() === (b ?? "").trim();
+  return {
+    ...Object.fromEntries(Object.keys(TR_FIELDS).map((k) => [k, same(frText(value, k), frText(defaults, k)) ? (def[k] ?? "") : ""])),
+    articles: value.articles.map((a) => {
+      const titleAt = defaults.articles.findIndex((d) => same(d.title, a.title));
+      const textAt = defaults.articles.findIndex((d) => same(d.text, a.text));
+      return { title: def.articles?.[titleAt]?.title ?? "", text: def.articles?.[textAt]?.text ?? "" };
+    }),
+  };
+}
+
 /**
  * Contract settings field by field over the defaults: a missing or invalid value keeps the default,
  * so stored settings stay complete when new fields are added.
@@ -96,7 +502,7 @@ export function normalizeContract(input, defaults) {
         .filter((a) => a.title || a.text)
         .slice(0, 25)
     : null;
-  return {
+  const value = {
     owner: {
       civility: str("owner", "civility", 30),
       name: str("owner", "name", 120),
@@ -130,6 +536,8 @@ export function normalizeContract(input, defaults) {
     },
     articles: articles?.length ? articles : defaults.articles,
   };
+  value.translations = Object.fromEntries(TRANSLATED.map((l) => [l, normalizeTranslation(i.translations?.[l], l, value, defaults)]));
+  return value;
 }
 
 /** What the public pages need (booking steps on the Contact page). */
@@ -166,13 +574,11 @@ const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const thin = { style: BorderStyle.SINGLE, size: 4, color: LINE };
 const thinBorders = { top: thin, bottom: thin, left: thin, right: thin };
 
-const euro = (n) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, " ")} €`;
-const price = (n) => (Number.isInteger(n) ? `${n} €` : euro(n));
-const BLANK = "………… €";
 const DATE_BLANK = "____ / ____ / 20____";
-const frDate = (iso) => {
+const longDate = (l, iso) => {
   const d = new Date(`${iso}T12:00:00Z`);
-  return `${d.toLocaleDateString("fr-FR", { weekday: "long", timeZone: "UTC" })} ${d.toLocaleDateString("fr-FR", { timeZone: "UTC" })}`;
+  const weekday = d.toLocaleDateString(l.locale, { weekday: "long", timeZone: "UTC" });
+  return `${weekday}${l.locale === "de-DE" ? "," : ""} ${l.date(iso)}`;
 };
 const nightsBetween = (a, d) => Math.round((Date.parse(d) - Date.parse(a)) / 86400000);
 
@@ -202,12 +608,16 @@ function cell(runs, width, o = {}) {
 }
 
 /** Rows of part B, computed from the live pricing and the request (or left blank). */
-function arrivalLines(pricing, q, capacity) {
+function arrivalLines(l, lang, pricing, q, capacity) {
   const extra = (id) => pricing.extras.find((x) => x.id === id);
-  const fr = (x) => x?.label?.fr ?? "";
+  const label = (x) => x?.label?.[lang] || x?.label?.fr || "";
+  const price = (n) => priceIn(l, n);
+  const euro = (n) => euroIn(l, n);
+  const BLANK = l.blankMoney;
   const nights = q?.nights ?? null;
   const people = q ? q.adults + q.children : null; // les bébés ne paient ni linge ni supplément
   const chosen = (id) => q?.options.includes(id);
+  const yesNo = `☐ ${l.yes}  ☐ ${l.no}`;
   const lines = [];
   let total = 0;
   let variable = false;
@@ -215,50 +625,50 @@ function arrivalLines(pricing, q, capacity) {
     if (typeof amount === "number") total += amount;
     lines.push({ label, tarif, qty, amount: typeof amount === "number" ? euro(amount) : amount });
   };
-  const box = (id) => (q ? (chosen(id) ? "☒ oui" : "☐ non") : "☐ oui  ☐ non");
+  const box = (id) => (q ? (chosen(id) ? `☒ ${l.yes}` : `☐ ${l.no}`) : yesNo);
 
   const menage = extra("menage")?.price ?? 0;
-  add([b("Forfait ménage de fin de séjour"), r(" (obligatoire)")], price(menage), "obligatoire", menage);
+  add([b(l.cleaning), r(` (${l.mandatory})`)], price(menage), l.mandatory, menage);
 
   const taxe = extra("taxe")?.price ?? 0;
   add(
-    [b("Taxe de séjour"), r(" (adultes de plus de 18 ans)")],
-    `${price(taxe)} / adulte / nuit`,
-    q ? `${q.adults} ad. × ${nights} n.` : "___ ad. × ___ n.",
+    [b(l.tax), r(l.taxWho)],
+    l.taxRate(price(taxe)),
+    q ? l.taxQty(q.adults, nights) : l.taxQty("___", "___"),
     q ? Math.round(taxe * q.adults * nights * 100) / 100 : BLANK,
   );
 
   const sup = extra("personne-sup")?.price ?? 15;
   const beyond = q ? Math.max(0, people - capacity) : null;
   add(
-    [b(`Supplément au-delà de ${capacity} personnes`)],
-    `${price(sup)} / pers. / nuit`,
-    q ? (beyond ? `${beyond} p. × ${nights} n.` : "—") : "___ p. × ___ n.",
+    [b(l.extra(capacity))],
+    l.extraRate(price(sup)),
+    q ? (beyond ? l.extraQty(beyond, nights) : "—") : l.extraQty("___", "___"),
     q ? (beyond ? beyond * sup * nights : "—") : BLANK,
   );
 
-  const perPerson = (id, label, detail) => {
+  const perPerson = (id, name, detail) => {
     const x = extra(id);
     if (!x) return;
     add(
-      [r("Option "), b(label), r(detail ?? "")],
-      `${price(x.price)} / pers.`,
-      q ? (chosen(id) ? `☒ oui   ${people} p.` : "☐ non") : "☐ oui  ☐ non   ___ p.",
+      [r(l.option), b(name), r(detail ?? "")],
+      l.perPerson(price(x.price)),
+      q ? (chosen(id) ? `☒ ${l.yes}   ${l.people(people)}` : `☐ ${l.no}`) : `${yesNo}   ${l.people("___")}`,
       q ? (chosen(id) ? x.price * people : "—") : BLANK,
     );
   };
-  perPerson("draps", "location de draps");
-  perPerson("serviettes", "linge de toilette", " (drap de bain, serviette, gant)");
+  perPerson("draps", l.sheets);
+  perPerson("serviettes", l.towels, l.towelsDetail);
 
   const spaPrices = ["spa", "spa-3-nuits", "spa-semaine", "spa-2-semaines"]
     .map((id) => extra(id)?.price)
     .filter((n) => typeof n === "number");
-  const spaRange = () => (spaPrices.length ? `de ${price(Math.min(...spaPrices))} à ${price(Math.max(...spaPrices))}` : "selon la durée");
+  const spaRange = () => (spaPrices.length ? l.spaRange(price(Math.min(...spaPrices)), price(Math.max(...spaPrices))) : l.byLength);
   // Spa and heating: the variant follows the length of the stay.
   const spaId = nights === null ? null : nights <= 2 ? "spa" : nights <= 4 ? "spa-3-nuits" : nights <= 7 ? "spa-semaine" : "spa-2-semaines";
   const spa = spaId && extra(spaId);
   add(
-    [r("Option "), b("spa extérieur (jacuzzi)"), r(spa ? ` – ${fr(spa).replace(/^Spa\s*·\s*/i, "")}` : "")],
+    [r(l.option), b(l.spa), r(spa ? ` – ${label(spa).replace(/^[^·]*·\s*/, "")}` : "")],
     spa ? price(spa.price) : spaRange(),
     box("spa"),
     q ? (chosen("spa") && spa ? spa.price : "—") : BLANK,
@@ -266,10 +676,10 @@ function arrivalLines(pricing, q, capacity) {
   const heatId = nights === null ? null : nights >= 5 ? "chauffage-semaine" : "chauffage-weekend";
   const heat = heatId && extra(heatId);
   add(
-    [r("Option "), b("forfait chauffage"), r(heat ? (heatId === "chauffage-semaine" ? " (semaine)" : " (week-end)") : "")],
+    [r(l.option), b(l.heating), r(heat ? (heatId === "chauffage-semaine" ? l.week : l.weekend) : "")],
     heat
       ? price(heat.price)
-      : `${price(extra("chauffage-semaine")?.price ?? 85)} sem. / ${price(extra("chauffage-weekend")?.price ?? 40)} w.-e.`,
+      : l.heatingRates(price(extra("chauffage-semaine")?.price ?? 85), price(extra("chauffage-weekend")?.price ?? 40)),
     box("chauffage"),
     q ? (chosen("chauffage") && heat ? heat.price : "—") : BLANK,
   );
@@ -278,27 +688,27 @@ function arrivalLines(pricing, q, capacity) {
   if (borne) {
     if (q && chosen("borne")) variable = true;
     add(
-      [r("Option "), b("recharge de véhicule électrique")],
-      `${price(borne.price)} / recharge`,
-      q ? box("borne") : "☐ oui  ☐ non   ___ ×",
-      q ? (chosen("borne") ? "selon usage" : "—") : BLANK,
+      [r(l.option), b(l.charging)],
+      l.perCharge(price(borne.price)),
+      q ? box("borne") : `${yesNo}   ___ ×`,
+      q ? (chosen("borne") ? l.byUse : "—") : BLANK,
     );
   }
   const cheval = extra("cheval");
   if (cheval) {
     if (q && chosen("cheval")) variable = true;
     add(
-      [r("Option "), b("cheval au pré")],
-      `${price(cheval.price)} / cheval / jour`,
-      q ? box("cheval") : "☐ oui  ☐ non   ___ ×",
-      q ? (chosen("cheval") ? "selon nombre" : "—") : BLANK,
+      [r(l.option), b(l.horse)],
+      l.perHorse(price(cheval.price)),
+      q ? box("cheval") : `${yesNo}   ___ ×`,
+      q ? (chosen("cheval") ? l.byNumber : "—") : BLANK,
     );
   }
 
   return { lines, sum: total, variable, total: q ? `${euro(total)}${variable ? " +" : ""}` : BLANK };
 }
 
-function signatures(owner) {
+function signatures(l, owner) {
   const half = W / 2;
   const col = (who, children) =>
     new TableCell({
@@ -316,14 +726,14 @@ function signatures(owner) {
     rows: [
       new TableRow({
         children: [
-          col("LE PROPRIÉTAIRE", [
-            p([r(`${owner.name} – fait à ${owner.signCity}, le ${DATE_BLANK}`)]),
-            p([r("Signature :", { size: SZS, italics: true, color: GREY })]),
+          col(l.owner, [
+            p([r(l.signedAt(owner.name, owner.signCity, DATE_BLANK))]),
+            p([r(l.signature, { size: SZS, italics: true, color: GREY })]),
             new Paragraph({ spacing: { after: 160 }, children: [] }),
           ]),
-          col("LE LOCATAIRE", [
-            p([r("Nom : ……………………… fait à ……………… le __ / __ / 20__")]),
-            p([r("Signature précédée de la mention manuscrite « Lu et approuvé » :", { size: SZS, italics: true, color: GREY })]),
+          col(l.tenant, [
+            p([r(l.tenantSigned)]),
+            p([r(l.tenantSignature, { size: SZS, italics: true, color: GREY })]),
             new Paragraph({ spacing: { after: 160 }, children: [] }),
           ]),
         ],
@@ -332,24 +742,30 @@ function signatures(owner) {
   });
 }
 
-function art(n, title, text) {
+function art(l, n, title, text) {
   return new Paragraph({
     alignment: AlignmentType.JUSTIFIED,
     spacing: { after: 55, line: 245 },
-    children: [b(`Article ${n} – ${title}. `, { color: TERRA }), r(text)],
+    children: [b(`${l.article} ${n} – ${title}. `, { color: TERRA }), r(text)],
   });
 }
 
 /**
  * @param {object} pricing  current pricing setting ({ extras: [...] })
  * @param {object|null} request  booking request of the site, or null for the blank contract
+ * @param {string} lang  language of the contract: fr, en or de
  * @returns {Promise<Buffer>} the .docx file
  */
-export async function buildContract({ pricing, settings: cs, site, request = null }) {
-  const vars = contractVars(cs, pricing);
+export async function buildContract({ pricing, settings: cs, site, request = null, lang = "fr" }) {
+  lang = contractLang(lang);
+  const l = words(lang);
+  const texts = localizedTexts(cs, lang);
+  const vars = contractVars(cs, pricing, lang);
   const fill = (t) => fillVars(t, vars);
+  const euro = (n) => euroIn(l, n);
+  const BLANK = l.blankMoney;
   const stars = "★".repeat(cs.classement.stars);
-  const classementDate = isoToFr(cs.classement.date);
+  const classementDate = dateIn(l, cs.classement.date);
   const q =
     request && request.arrival && request.departure
       ? {
@@ -361,16 +777,17 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
         }
       : null;
   // Rent: set by the owners on the request, otherwise worked out from the price list.
-  const quote = q ? quoteStay(pricing, request.arrival, request.departure) : null;
+  const quote = q ? quoteStay(pricing, request.arrival, request.departure, lang) : null;
   const rent = q ? (typeof request.rent === "number" ? request.rent : (quote?.total ?? null)) : null;
-  const rentLabel = typeof request?.rent === "number" ? "tarif convenu" : (quote?.label ?? "selon la période");
+  const rentLabel = typeof request?.rent === "number" ? l.agreed : (quote?.label ?? l.byPeriod);
   const deposit = rent === null ? null : Math.round(rent * cs.terms.depositPercent) / 100;
   const balanceDate = q
-    ? isoToFr(new Date(Date.parse(`${request.arrival}T12:00:00Z`) - cs.terms.balanceDays * 86400000).toISOString().slice(0, 10))
+    ? dateIn(l, new Date(Date.parse(`${request.arrival}T12:00:00Z`) - cs.terms.balanceDays * 86400000).toISOString().slice(0, 10))
     : "";
   const amount = (n) => (n === null ? BLANK : euro(n));
   const dots = "…………………………………………………………";
   const v = (value, blank = dots) => (value ? r(value) : r(blank));
+  const nights = l.nights(q ? q.nights : null);
 
   // ---------- 1. Parties ----------
   const half = W / 2;
@@ -382,7 +799,7 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
       shading: fill ? { type: ShadingType.CLEAR, color: "auto", fill } : undefined,
       children: [
         new Paragraph({ spacing: { after: 40 }, children: [r(title, { bold: true, color: TERRA, size: 18, characterSpacing: 20 })] }),
-        ...lines.map(([k, value]) => new Paragraph({ spacing: { after: 30 }, children: [b(k ? `${k} : ` : ""), value] })),
+        ...lines.map(([k, value]) => new Paragraph({ spacing: { after: 30 }, children: [b(k ? `${k}${l.colon}` : ""), value] })),
       ],
     });
   const addressLines = (request?.address ?? "")
@@ -390,9 +807,9 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
     .map((s) => s.trim())
     .filter(Boolean);
   const tenantAddress = addressLines.length
-    ? addressLines.map((line, i) => [i ? "" : "Adresse", r(line)])
+    ? addressLines.map((line, i) => [i ? "" : l.address, r(line)])
     : [
-        ["Adresse", r(dots + "……")],
+        [l.address, r(dots + "……")],
         ["", r(dots + "………………")],
       ];
   const parties = new Table({
@@ -401,18 +818,18 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
     rows: [
       new TableRow({
         children: [
-          partyCol("LE PROPRIÉTAIRE", CREAM, [
-            ["Nom", r(`${cs.owner.civility} ${cs.owner.name}`.trim())],
-            ["Adresse", r(site.address)],
-            ["Téléphone", r(site.phone)],
-            ["E-mail", r(cs.owner.email)],
+          partyCol(l.owner, CREAM, [
+            [l.name, r(`${civilityIn(lang, cs.owner.civility)} ${cs.owner.name}`.trim())],
+            [l.address, r(site.address)],
+            [l.phone, r(site.phone)],
+            [l.email, r(cs.owner.email)],
             ...(cs.owner.siret ? [["SIRET", r(cs.owner.siret)]] : []),
           ]),
-          partyCol("LE LOCATAIRE", null, [
-            ["Nom, prénom", v(request?.name)],
+          partyCol(l.tenant, null, [
+            [l.fullName, v(request?.name)],
             ...tenantAddress,
-            ["Téléphone", v(request?.phone)],
-            ["E-mail", v(request?.email)],
+            [l.phone, v(request?.phone)],
+            [l.email, v(request?.email)],
           ]),
         ],
       }),
@@ -420,38 +837,38 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
   });
 
   // ---------- 2. Logement ----------
+  const blankOcc = "____";
   const logement = [
     p(
       [
-        b("Logement : "),
+        b(l.lodgingLabel),
         r(
-          `gîte rural « Manoir de la Champagne », ${site.address}, meublé de tourisme classé ${cs.classement.stars} étoile${cs.classement.stars > 1 ? "s" : ""} (${cs.classement.capacity} personnes)${classementDate ? ` depuis le ${classementDate}` : ""}. ${fill(cs.texts.lodging)}`.trim(),
+          `${l.lodging({ address: site.address, stars: cs.classement.stars, capacity: cs.classement.capacity, since: classementDate })} ${fill(texts.lodging)}`.trim(),
         ),
       ],
       { alignment: AlignmentType.JUSTIFIED },
     ),
     p([
-      b("Arrivée : "),
-      r(`${q ? frDate(request.arrival) : `le ${DATE_BLANK}`} à partir de ${vars.arrivee}    ·    `),
-      b("Départ : "),
-      r(`${q ? frDate(request.departure) : `le ${DATE_BLANK}`} au plus tard à ${vars.depart}    ·    `),
-      b(`${q ? q.nights : "____"} nuit${q?.nights === 1 ? "" : "s"}`),
+      b(l.arrival),
+      r(`${q ? longDate(l, request.arrival) : l.onBlank(DATE_BLANK)}${l.from(vars.arrivee)}    ·    `),
+      b(l.departure),
+      r(`${q ? longDate(l, request.departure) : l.onBlank(DATE_BLANK)}${l.until(vars.depart)}    ·    `),
+      b(nights),
     ]),
     p([
-      b("Occupants : "),
+      b(l.occupantsLabel),
       r(
         q
-          ? `${q.adults} adulte(s) de plus de 18 ans,  ${q.children} enfant(s) de 2 à 17 ans,  ${q.babies} enfant(s) de moins de 2 ans  –  total : ${q.adults + q.children + q.babies} pers.`
-          : "____ adulte(s) de plus de 18 ans,  ____ enfant(s) de 2 à 17 ans,  ____ enfant(s) de moins de 2 ans  –  total : ____ pers.",
+          ? l.occupants(q.adults, q.children, q.babies, q.adults + q.children + q.babies)
+          : l.occupants(blankOcc, blankOcc, blankOcc, blankOcc),
       ),
     ]),
   ];
 
   // ---------- 3. Tarification ----------
   const C = [4600, 1950, 2268, 1500];
-  const head = (t, align) =>
-    cell([b(t, { size: 17, color: GREY })], C[["Désignation", "Tarif", "Choix / quantité", "Montant"].indexOf(t)], { fill: CREAM2, align });
-  const band = (text, sub) =>
+  const head = (i, align) => cell([b(l.heads[i], { size: 17, color: GREY })], C[i], { fill: CREAM2, align });
+  const band = ([text, sub]) =>
     new TableRow({
       children: [
         cell(
@@ -470,51 +887,34 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
         cell([o.bold ? b(amount) : r(amount)], C[3], { ...o, align: AlignmentType.RIGHT }),
       ],
     });
-  const arrival = arrivalLines(pricing, q, cs.classement.capacity);
+  const arrival = arrivalLines(l, lang, pricing, q, cs.classement.capacity);
   const tarifs = new Table({
     width: { size: W, type: WidthType.DXA },
     columnWidths: C,
     rows: [
       new TableRow({
         tableHeader: true,
-        children: [
-          head("Désignation"),
-          head("Tarif", AlignmentType.CENTER),
-          head("Choix / quantité", AlignmentType.CENTER),
-          head("Montant", AlignmentType.RIGHT),
-        ],
+        children: [head(0), head(1, AlignmentType.CENTER), head(2, AlignmentType.CENTER), head(3, AlignmentType.RIGHT)],
       }),
-      band("A.  HÉBERGEMENT", "réglé avant l'arrivée"),
+      band(l.bandA),
+      line([b(l.rent), r(l.forNights(nights))], rentLabel, l.oneStay, amount(rent), { bold: true }),
+      line([r("   ↳ "), b(l.deposit(vars.acompte), { color: TERRA }), r(l.onBooking)], l.ofRent(vars.acompte), "—", amount(deposit), {
+        fill: CREAM,
+        bold: true,
+      }),
       line(
-        [b("Loyer de l'hébergement"), r(` pour ${q ? q.nights : "____"} nuit${q?.nights === 1 ? "" : "s"}`)],
-        rentLabel,
-        "1 séjour",
-        amount(rent),
-        { bold: true },
-      ),
-      line(
-        [r("   ↳ "), b(`Acompte de ${vars.acompte} du loyer`, { color: TERRA }), r(" – à la réservation")],
-        `${vars.acompte} du loyer`,
-        "—",
-        amount(deposit),
-        {
-          fill: CREAM,
-          bold: true,
-        },
-      ),
-      line(
-        [r("   ↳ "), b("Solde du loyer"), r(` – avant le ${balanceDate || DATE_BLANK}`)],
-        "loyer − acompte",
+        [r("   ↳ "), b(l.balance), r(l.before(balanceDate || DATE_BLANK))],
+        l.balanceRate,
         "—",
         amount(rent === null ? null : Math.round((rent - deposit) * 100) / 100),
         { fill: CREAM, bold: true },
       ),
-      band("B.  FORFAITS, OPTIONS ET TAXE", "réglés sur place, à l'arrivée au gîte"),
-      ...arrival.lines.map((l) => line(l.label, l.tarif, l.qty, l.amount)),
-      line([b("Total à régler à l'arrivée (B)")], "", "", arrival.total, { fill: CREAM, bold: true }),
+      band(l.bandB),
+      ...arrival.lines.map((x) => line(x.label, x.tarif, x.qty, x.amount)),
+      line([b(l.totalB)], "", "", arrival.total, { fill: CREAM, bold: true }),
       new TableRow({
         children: [
-          cell([b("COÛT TOTAL DU SÉJOUR  (A + B)", { color: "FFFFFF", characterSpacing: 10 })], C[0] + C[1] + C[2], { span: 3, fill: INK }),
+          cell([b(l.total, { color: "FFFFFF", characterSpacing: 10 })], C[0] + C[1] + C[2], { span: 3, fill: INK }),
           cell([b(rent === null ? BLANK : `${euro(rent + arrival.sum)}${arrival.variable ? " +" : ""}`, { color: "FFFFFF" })], C[3], {
             fill: INK,
             align: AlignmentType.RIGHT,
@@ -525,26 +925,19 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
   });
   const tarifNotes = p(
     [
-      r(`${fill(cs.texts.rentIncludes)} `, { size: SZS }),
-      b(`Dépôt de garantie : ${vars.caution} ${vars.mode_caution}`.trim(), { size: SZS }),
-      r(", remis à l'arrivée et restitué selon les conditions générales ; il ne fait pas partie du prix du séjour.", { size: SZS }),
+      r(`${fill(texts.rentIncludes)} `, { size: SZS }),
+      b(`${l.securityDeposit}${vars.caution} ${vars.mode_caution}`.trim(), { size: SZS }),
+      r(l.securityDepositEnd, { size: SZS }),
     ],
     { spacing: { before: 60, after: 40, line: 240 }, alignment: AlignmentType.JUSTIFIED },
   );
 
-  const validation = p(
-    [
-      r("Cette proposition est valable jusqu'au "),
-      b(DATE_BLANK),
-      r(". Pour réserver, retournez avant cette date un exemplaire signé sur les 2 pages (courrier ou scan par e-mail) et l'acompte de "),
-      b(amount(deposit)),
-      r(` ${fill(cs.terms.paymentMethods)}. Passé cette date, la proposition est caduque.`),
-    ],
-    { alignment: AlignmentType.JUSTIFIED },
-  );
+  const validation = p([r(l.validUntil), b(DATE_BLANK), r(l.toBook), b(amount(deposit)), r(l.lapses(fill(texts.paymentMethods)))], {
+    alignment: AlignmentType.JUSTIFIED,
+  });
 
   // ---------- Conditions générales ----------
-  const cg = cs.articles.map((a, n) => art(n + 1, fill(a.title), fill(a.text)));
+  const cg = texts.articles.map((a, n) => art(l, n + 1, fill(a.title), fill(a.text)));
 
   const small = (text) => r(text, { size: 14, color: GREY });
   const footer = new Footer({
@@ -557,12 +950,12 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
             [
               "Manoir de la Champagne",
               cs.owner.siret && `SIRET ${cs.owner.siret}`,
-              cs.classement.number && `Meublé de tourisme ${stars} n° ${cs.classement.number}`,
+              cs.classement.number && l.classified(stars, cs.classement.number),
             ]
               .filter(Boolean)
               .join(" · "),
           ),
-          small("\tParaphes : ______ / ______     Page "),
+          small(l.initials),
           new TextRun({ children: [PageNumber.CURRENT], font: BODY, size: 14, color: GREY }),
           small(" / "),
           new TextRun({ children: [PageNumber.TOTAL_PAGES], font: BODY, size: 14, color: GREY }),
@@ -571,9 +964,10 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
     ],
   });
 
+  const [s1, s2, s3, s4, s5, s6] = l.sections;
   const doc = new Document({
     creator: "Manoir de la Champagne",
-    title: "Contrat de location saisonnière – Manoir de la Champagne",
+    title: l.docTitle,
     styles: { default: { document: { run: { font: BODY, size: SZ, color: INK } } } },
     sections: [
       {
@@ -590,41 +984,29 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
           new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { after: 20 },
-            children: [
-              r(`Gîte rural  ·  Meublé de tourisme classé ${stars}  ·  ${cs.classement.capacity} personnes  ·  Millières (Manche)`, {
-                color: GREY,
-                size: 18,
-                characterSpacing: 10,
-              }),
-            ],
+            children: [r(l.tagline(stars, cs.classement.capacity), { color: GREY, size: 18, characterSpacing: 10 })],
           }),
           new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { before: 60, after: 100 },
-            children: [
-              new TextRun({ text: "CONTRAT DE LOCATION SAISONNIÈRE", font: HEAD, size: 26, bold: true, color: INK, characterSpacing: 40 }),
-            ],
+            children: [new TextRun({ text: l.title, font: HEAD, size: 26, bold: true, color: INK, characterSpacing: 40 })],
           }),
-          p([r(fill(cs.texts.intro), { italics: true })], { alignment: AlignmentType.JUSTIFIED }),
-          section("1", "Les parties"),
+          p([r(fill(texts.intro), { italics: true })], { alignment: AlignmentType.JUSTIFIED }),
+          section("1", s1),
           parties,
-          section("2", "Le logement, les dates et les occupants"),
+          section("2", s2),
           ...logement,
-          section("3", "Prix du séjour et modalités de paiement"),
+          section("3", s3),
           tarifs,
           tarifNotes,
-          section("4", "Validation de la réservation"),
+          section("4", s4),
           validation,
-          signatures(cs.owner),
-          section("5", "Conditions générales de location", true),
+          signatures(l, cs.owner),
+          section("5", s5, true),
           ...cg,
-          section("6", "Acceptation"),
-          p([
-            r(
-              "Fait en deux exemplaires. Les parties déclarent avoir pris connaissance des 2 pages du présent contrat et de l'état descriptif du logement, et en accepter toutes les clauses.",
-            ),
-          ]),
-          signatures(cs.owner),
+          section("6", s6),
+          p([r(l.acceptance)]),
+          signatures(l, cs.owner),
         ],
       },
     ],
@@ -632,14 +1014,17 @@ export async function buildContract({ pricing, settings: cs, site, request = nul
   return Packer.toBuffer(doc);
 }
 
-/** File name of the filled contract, e.g. contrat-martin-2027-07-12.docx */
-export function contractFileName(request) {
+/** File name of the filled contract, e.g. contrat-martin-2027-07-12.docx, contract-smith-2027-07-12.docx */
+export function contractFileName(request, lang = "fr") {
   const slug = (request?.name ?? "vierge")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 40);
-  return `contrat-${slug || "locataire"}${request?.arrival ? `-${request.arrival}` : ""}.docx`;
+  return `${words(lang).file}-${slug || "locataire"}${request?.arrival ? `-${request.arrival}` : ""}.docx`;
 }
+
+/** File name of the blank contract offered on the site. */
+export const blankContractFileName = (lang) => words(lang).blankFile;

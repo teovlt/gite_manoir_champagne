@@ -1,7 +1,7 @@
 import { config } from "./config.js";
 import { renderTemplate } from "./mail-templates.js";
 import { contentSchema, getContractSettings, getSetting } from "./db.js";
-import { buildContract, contractFileName } from "./contract.js";
+import { buildContract, contractFileName, contractLang } from "./contract.js";
 import { quoteStay } from "./pricing.js";
 
 export const mailEnabled = Boolean(config.mail);
@@ -27,12 +27,20 @@ const guestsText = (r) =>
 const OPTION_LABELS = { draps: "Location de draps", serviettes: "Linge de toilette", spa: "Spa", chauffage: "Forfait chauffage", borne: "Recharge véhicule électrique", cheval: "Cheval au pré" };
 const optionsText = (r) => (r.options?.length ? r.options.map((o) => OPTION_LABELS[o] ?? o).join(", ") : "aucune");
 
-/** Filled rental contract (.docx) for a booking request, as a Resend attachment. */
-async function contractAttachment(r) {
-  if (r.kind === "question" || !r.arrival || !r.departure) return null;
+/**
+ * Filled rental contract (.docx) for a booking request, as Resend attachments: in the visitor's
+ * language, to send them, plus the French version for the owners when the visitor wrote in another one.
+ */
+async function contractAttachments(r) {
+  if (r.kind === "question" || !r.arrival || !r.departure) return [];
   const [pricing, settings, site] = await Promise.all([getSetting("pricing"), getContractSettings(), getSetting("site", contentSchema.settings)]);
-  const docx = await buildContract({ pricing, settings, site, request: r });
-  return { filename: contractFileName(r), content: docx.toString("base64") };
+  const langs = [...new Set([contractLang(r.lang), "fr"])];
+  return Promise.all(
+    langs.map(async (lang) => ({
+      filename: contractFileName(r, lang),
+      content: (await buildContract({ pricing, settings, site, request: r, lang })).toString("base64"),
+    })),
+  );
 }
 
 /** E-mails the owners when a booking request arrives (needs NOTIFY_EMAIL). */
@@ -59,8 +67,8 @@ export async function notifyNewRequest(r) {
   };
   const mail = await renderTemplate(r.kind === "question" ? "newQuestion" : "newRequest", "fr", vars);
   // A broken contract must never stop the owners from hearing about the request.
-  const contract = await contractAttachment(r).catch((err) => (console.error("[contract]", err.message), null));
-  await send({ to: config.mail.to, replyTo: r.email, ...mail, ...(contract && { attachments: [contract] }) });
+  const contracts = await contractAttachments(r).catch((err) => (console.error("[contract]", err.message), []));
+  await send({ to: config.mail.to, replyTo: r.email, ...mail, ...(contracts.length && { attachments: contracts }) });
 }
 
 /** Automatic acknowledgement sent to the guest, in the language of the site they used. */

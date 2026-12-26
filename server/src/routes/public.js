@@ -5,7 +5,7 @@ import { col, contentSchema, getContractSettings, getSetting } from "../db.js";
 import { rateLimit } from "../auth.js";
 import { buildIcalExport, exportToken } from "../ical.js";
 import { acknowledgeRequest, notifyNewRequest } from "../mail.js";
-import { CONTRACT_OPTIONS, buildContract, publicContract } from "../contract.js";
+import { CONTRACT_OPTIONS, blankContractFileName, buildContract, contractLang, publicContract } from "../contract.js";
 import { bad, h, isDate, isEmail, optInt, overlapQuery, str, toEvent, toPhoto, today } from "./helpers.js";
 
 export const publicRoutes = express.Router();
@@ -49,14 +49,18 @@ publicRoutes.get(
   }),
 );
 
-/** Blank rental contract (Word) with the current prices and conditions, linked from the Contact page. */
+/**
+ * Blank rental contract (Word) with the current prices and conditions, linked from the Home and
+ * Contact pages, in the language of the page (?lang=en|de, French by default).
+ */
 publicRoutes.get(
   "/contrat-vierge.docx",
   rateLimit({ windowMs: 10 * 60 * 1000, max: 30 }),
-  h(async (_req, res) => {
+  h(async (req, res) => {
+    const lang = contractLang(req.query.lang);
     const [pricing, settings, site] = await Promise.all([getSetting("pricing"), getContractSettings(), getSetting("site", contentSchema.settings)]);
-    const docx = await buildContract({ pricing, settings, site });
-    res.setHeader("Content-Disposition", 'attachment; filename="contrat-location-manoir-de-la-champagne.docx"');
+    const docx = await buildContract({ pricing, settings, site, lang });
+    res.setHeader("Content-Disposition", `attachment; filename="${blankContractFileName(lang)}"`);
     res.setHeader("Cache-Control", "no-cache");
     res.type("application/vnd.openxmlformats-officedocument.wordprocessingml.document").send(docx);
   }),

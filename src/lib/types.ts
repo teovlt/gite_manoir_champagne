@@ -134,6 +134,17 @@ export interface ContractSettings {
   };
   texts: { intro: string; lodging: string; rentIncludes: string };
   articles: { title: string; text: string }[];
+  /** English and German versions of the texts, article by article; an empty text falls back to the French one. */
+  translations: Record<"en" | "de", ContractTranslation>;
+}
+
+export interface ContractTranslation {
+  intro: string;
+  lodging: string;
+  rentIncludes: string;
+  paymentMethods: string;
+  securityDepositMethod: string;
+  articles: { title: string; text: string }[];
 }
 
 export type RequestStatus = "nouvelle" | "repondue" | "confirmee" | "refusee";

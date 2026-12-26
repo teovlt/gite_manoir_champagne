@@ -36,6 +36,10 @@ const questionSubject = {
   de: "Ihre Nachricht an das Manoir de la Champagne",
 } as Record<string, string>;
 
+/** Languages of the rental contract (server/src/contract.js), as written in the help texts. */
+const LANG_NAMES = { fr: "français", en: "anglais", de: "allemand" };
+const contractLang = (lang: string) => (lang === "en" || lang === "de" ? lang : "fr");
+
 /** Rent written in the contract: from the price list, or the amount agreed with the guest. */
 function RentField({ r, onChange }: { r: BookingRequest; onChange: () => void }) {
   const custom = typeof r.rent === "number";
@@ -112,6 +116,7 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
 
   const savedNote = r.note ?? "";
   const question = isQuestion(r);
+  const guestLang = contractLang(r.lang);
   const subjects = question ? questionSubject : replySubject;
   const update = async (status: RequestStatus) => {
     setBusy(true);
@@ -274,14 +279,26 @@ function RequestCard({ r, onChange }: { r: BookingRequest; onChange: () => void 
           </button>
         )}
         {!question && r.arrival && r.departure && (
-          <a
-            href={`/api/admin/requests/${r.id}/contract`}
-            download
-            className={cn(btn, "border-line-strong text-umber hover:text-ink")}
-            title="Contrat Word pré-rempli avec cette demande (loyer, acompte et solde compris) : relisez-le, puis envoyez-le au visiteur."
-          >
-            Contrat pré-rempli
-          </a>
+          <>
+            <a
+              href={`/api/admin/requests/${r.id}/contract`}
+              download
+              className={cn(btn, "border-line-strong text-umber hover:text-ink")}
+              title={`Contrat Word pré-rempli avec cette demande (loyer, acompte et solde compris), en ${LANG_NAMES[guestLang]}, la langue du visiteur : relisez-le, puis envoyez-le au visiteur.`}
+            >
+              Contrat pré-rempli{guestLang !== "fr" && ` (${guestLang.toUpperCase()})`}
+            </a>
+            {guestLang !== "fr" && (
+              <a
+                href={`/api/admin/requests/${r.id}/contract?lang=fr`}
+                download
+                className={cn(btn, "border-transparent text-stone hover:text-ink")}
+                title="Le même contrat en français, pour le relire."
+              >
+                Version FR
+              </a>
+            )}
+          </>
         )}
         <button
           type="button"
@@ -319,11 +336,21 @@ export function AdminRequests() {
         Confirmer un séjour bloque automatiquement ses dates dans le calendrier public. Le visiteur reçoit un accusé de réception dès
         l'envoi de sa demande (si l'envoi d'e-mails est configuré). « Contrat pré-rempli » télécharge le contrat de location (Word) avec les
         coordonnées, les dates, les voyageurs, les options et le loyer de la demande. Le loyer vient de la grille par saison (page Tarifs) ;
-        « Modifier » permet d'écrire un tarif convenu avec le visiteur. Le contrat est aussi joint à l'e-mail de nouvelle demande. Un{" "}
+        « Modifier » permet d'écrire un tarif convenu avec le visiteur. Le contrat est rédigé dans la langue du site utilisée par le
+        visiteur (anglais ou allemand s'il n'a pas écrit en français) ; « Version FR » donne le même contrat en français. Il est aussi joint
+        à l'e-mail de nouvelle demande. Un contrat vierge est disponible aux tarifs actuels :{" "}
         <a href="/api/admin/contract" download className="font-semibold text-clay">
-          contrat vierge
+          français
+        </a>
+        ,{" "}
+        <a href="/api/admin/contract?lang=en" download className="font-semibold text-clay">
+          anglais
         </a>{" "}
-        est disponible aux tarifs actuels.
+        ou{" "}
+        <a href="/api/admin/contract?lang=de" download className="font-semibold text-clay">
+          allemand
+        </a>
+        .
       </p>
       {requests?.length === 0 && <AdminCard className="p-6 text-[13.5px] text-stone">Aucune demande dans cette catégorie.</AdminCard>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-5">

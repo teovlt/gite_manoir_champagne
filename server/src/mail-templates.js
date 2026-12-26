@@ -42,7 +42,7 @@ export const MAIL_TEMPLATES = {
     defaults: {
       fr: {
         subject: "Nouvelle demande de réservation — {{nom}}",
-        body: "Nom : {{nom}}\nE-mail : {{email}}\nTéléphone : {{telephone}}\nAdresse : {{adresse}}\nDates : {{dates}}\nVoyageurs : {{voyageurs}}\nOptions : {{options}}\nLoyer : {{loyer}}\nLangue : {{langue}}\n\n{{message}}\n\nLe contrat de location pré-rempli est joint à cet e-mail (fichier Word) : relisez-le, puis envoyez-le au visiteur.\n\nRépondez directement à cet e-mail, ou gérez la demande sur {{lien_admin}}",
+        body: "Nom : {{nom}}\nE-mail : {{email}}\nTéléphone : {{telephone}}\nAdresse : {{adresse}}\nDates : {{dates}}\nVoyageurs : {{voyageurs}}\nOptions : {{options}}\nLoyer : {{loyer}}\nLangue : {{langue}}\n\n{{message}}\n\nLe contrat de location pré-rempli est joint à cet e-mail (fichier Word), dans la langue du visiteur ; s'il n'a pas écrit en français, une version française est jointe pour vous. Relisez-le, puis envoyez au visiteur le contrat dans sa langue.\n\nRépondez directement à cet e-mail, ou gérez la demande sur {{lien_admin}}",
       },
     },
   },

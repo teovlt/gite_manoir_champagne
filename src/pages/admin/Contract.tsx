@@ -3,14 +3,23 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AdminCard, AdminH2, AdminLabel, InfoNote, adminInputClass, adminSecondaryButtonClass } from "@/components/admin/admin-ui";
+import {
+  AdminCard,
+  AdminH2,
+  AdminLabel,
+  InfoNote,
+  LangSwitch,
+  adminInputClass,
+  adminSecondaryButtonClass,
+  type AdminLang,
+} from "@/components/admin/admin-ui";
 import { useConfirm } from "@/components/admin/confirm-dialog";
 import { CONTRACT_EXTRAS, ContractPreview, fieldId } from "@/components/admin/contract-preview";
 import { useAuth } from "@/providers/auth-provider";
 import { useSiteData } from "@/providers/site-data-provider";
 import { api } from "@/lib/api";
 import { isAdmin } from "@/lib/roles";
-import type { ContractSettings, Pricing, SiteSettings } from "@/lib/types";
+import type { ContractSettings, ContractTranslation, Pricing, SiteSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface ContractResponse {
@@ -20,12 +29,37 @@ interface ContractResponse {
 }
 
 type Group = "owner" | "classement" | "terms" | "texts";
+type TrLang = keyof ContractSettings["translations"];
+type TrKey = Exclude<keyof ContractTranslation, "articles">;
+type Article = ContractSettings["articles"][number];
+
+const TR_LANGS: TrLang[] = ["en", "de"];
+const LANG_NAME: Record<AdminLang, string> = { fr: "français", en: "anglais", de: "allemand" };
+
+/** Translated texts left empty (the contract then shows the French text). */
+function untranslated(form: ContractSettings, lang: TrLang) {
+  const t = form.translations[lang];
+  const texts: [TrKey, string][] = [
+    ["intro", form.texts.intro],
+    ["lodging", form.texts.lodging],
+    ["rentIncludes", form.texts.rentIncludes],
+    ["paymentMethods", form.terms.paymentMethods],
+    ["securityDepositMethod", form.terms.securityDepositMethod],
+  ];
+  return (
+    texts.filter(([k, fr]) => fr.trim() && !t[k].trim()).length +
+    form.articles.reduce(
+      (n, a, i) => n + (a.title.trim() && !t.articles[i]?.title.trim() ? 1 : 0) + (a.text.trim() && !t.articles[i]?.text.trim() ? 1 : 0),
+      0,
+    )
+  );
+}
 
 const isPrice = (v: string) => /^\d[\d\s]*([.,]\d{1,2})?$/.test(v.trim());
 const toNumber = (v: string) => Number(v.replace(/\s/g, "").replace(",", "."));
 
 /** Downloads the Word file returned by the API. */
-async function downloadDocx(url: string, body: unknown) {
+async function downloadDocx(url: string, body: unknown, fileName: string) {
   const res = await fetch(url, {
     method: "POST",
     credentials: "same-origin",
@@ -35,7 +69,7 @@ async function downloadDocx(url: string, body: unknown) {
   if (!res.ok) throw new Error("Impossible de générer le contrat.");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await res.blob());
-  link.download = "apercu-contrat.docx";
+  link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -65,6 +99,7 @@ export function AdminContract() {
   const [site, setSite] = useState({ phone: "", address: "" });
   const [dirty, setDirty] = useState({ contract: false, prices: false, site: false });
   const [saving, setSaving] = useState(false);
+  const [textLang, setTextLang] = useState<AdminLang>("fr");
 
   useEffect(() => {
     Promise.all([
@@ -112,13 +147,36 @@ export function AdminContract() {
   };
   const set = <G extends Group>(group: G, key: keyof ContractSettings[G], value: string) =>
     change({ ...form, [group]: { ...form[group], [key]: value } });
-  const setArticle = (i: number, patch: Partial<ContractSettings["articles"][number]>) =>
+  const setArticle = (i: number, patch: Partial<Article>) =>
     change({ ...form, articles: form.articles.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
-  const moveArticle = (i: number, delta: number) => {
-    const list = [...form.articles];
-    [list[i], list[i + delta]] = [list[i + delta], list[i]];
-    change({ ...form, articles: list });
-  };
+  /** Same change to the French articles and to their translations, which follow them one by one. */
+  const changeArticles = (edit: (list: Article[]) => Article[]) =>
+    change({
+      ...form,
+      articles: edit(form.articles),
+      translations: Object.fromEntries(
+        TR_LANGS.map((l) => {
+          const t = form.translations[l];
+          const aligned = form.articles.map((_, i) => t.articles[i] ?? { title: "", text: "" });
+          return [l, { ...t, articles: edit(aligned) }];
+        }),
+      ) as ContractSettings["translations"],
+    });
+  const moveArticle = (i: number, delta: number) =>
+    changeArticles((list) => {
+      const next = [...list];
+      [next[i], next[i + delta]] = [next[i + delta], next[i]];
+      return next;
+    });
+  const setTr = (lang: TrLang, patch: Partial<ContractTranslation>) =>
+    change({ ...form, translations: { ...form.translations, [lang]: { ...form.translations[lang], ...patch } } });
+  const setTrArticle = (lang: TrLang, i: number, patch: Partial<Article>) =>
+    setTr(lang, {
+      articles: form.articles.map((_, j) => {
+        const a = form.translations[lang].articles[j] ?? { title: "", text: "" };
+        return j === i ? { ...a, ...patch } : a;
+      }),
+    });
 
   const save = async () => {
     setSaving(true);
@@ -141,16 +199,30 @@ export function AdminContract() {
     }
   };
 
-  const downloadPreview = () => downloadDocx("/api/admin/contract-settings/preview", form).catch((e) => toast.error(e.message));
+  const downloadPreview = () =>
+    downloadDocx(`/api/admin/contract-settings/preview?lang=${textLang}`, form, `apercu-contrat-${textLang}.docx`).catch((e) =>
+      toast.error(e.message),
+    );
 
   const resetTexts = async () => {
     const ok = await confirm({
       title: "Rétablir les textes d'origine ?",
       message:
-        "Le texte d'introduction, les mentions et tous les articles reprennent leur version d'origine. Les montants et les délais ne changent pas.",
+        "Le texte d'introduction, les mentions et tous les articles reprennent leur version d'origine, en français, en anglais et en allemand. Les montants et les délais ne changent pas.",
       confirmLabel: "Rétablir",
     });
-    if (ok) change({ ...form, texts: meta.defaults.texts, articles: meta.defaults.articles });
+    if (ok)
+      change({
+        ...form,
+        texts: meta.defaults.texts,
+        articles: meta.defaults.articles,
+        terms: {
+          ...form.terms,
+          paymentMethods: meta.defaults.terms.paymentMethods,
+          securityDepositMethod: meta.defaults.terms.securityDepositMethod,
+        },
+        translations: meta.defaults.translations,
+      });
   };
 
   const field = (group: Group, key: string, label: string, o: { type?: string; hint?: string; suffix?: string } = {}) => {
@@ -188,6 +260,35 @@ export function AdminContract() {
     </div>
   );
 
+  const tr = textLang === "fr" ? null : form.translations[textLang];
+  const trArea = (lang: TrLang, key: TrKey, label: string, french: string, rows = 3, hint?: string) => {
+    const value = form.translations[lang][key];
+    return (
+      <div className="flex flex-col gap-1.5">
+        <AdminLabel htmlFor={fieldId(`tr.${key}`)}>{label}</AdminLabel>
+        <textarea
+          id={fieldId(`tr.${key}`)}
+          rows={rows}
+          value={value}
+          placeholder={french}
+          disabled={!canEdit}
+          onChange={(e) => setTr(lang, { [key]: e.target.value })}
+          className={cn(
+            adminInputClass,
+            "resize-y py-2.5 text-[14px] leading-relaxed transition-shadow",
+            !value.trim() && "border-clay/60",
+          )}
+        />
+        {!value.trim() && french.trim() ? (
+          <p className="text-[12px] text-clay">Pas encore traduit : le contrat reprendra le texte français (en gris ci-dessus).</p>
+        ) : (
+          hint && <p className="text-[12px] text-stone">{hint}</p>
+        )}
+      </div>
+    );
+  };
+  const missing = { en: untranslated(form, "en"), de: untranslated(form, "de") };
+
   const iconBtn =
     "flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong text-umber hover:text-ink disabled:opacity-35";
   const card = "flex flex-col gap-4 p-5";
@@ -200,7 +301,7 @@ export function AdminContract() {
           correspondant. Ces réglages servent au contrat pré-rempli joint aux demandes et au contrat vierge de la page Contact.
         </p>
         <button type="button" onClick={downloadPreview} className={adminSecondaryButtonClass}>
-          Télécharger l'aperçu (Word)
+          Télécharger l'aperçu (Word, {textLang.toUpperCase()})
         </button>
         {canEdit && (
           <Button type="button" variant="clay" size="pillMd" onClick={save} disabled={saving || !anyDirty || badPrice}>
@@ -345,7 +446,23 @@ export function AdminContract() {
                   Rétablir les textes d'origine
                 </button>
               )}
+              <LangSwitch value={textLang} onChange={setTextLang} />
             </div>
+            <p className="text-[12.5px] text-stone">
+              Le visiteur reçoit le contrat dans la langue du site qu'il a utilisé : français, anglais ou allemand. Les montants, les dates
+              et les parties fixes du contrat se traduisent seuls ; les textes ci-dessous ont leur traduction dans les onglets EN et DE.
+              {textLang === "fr" && " Quand vous modifiez un texte français, pensez à mettre à jour sa traduction."}
+              {(missing.en > 0 || missing.de > 0) && (
+                <span className="font-semibold text-clay">
+                  {" "}
+                  À traduire :{" "}
+                  {TR_LANGS.filter((l) => missing[l] > 0)
+                    .map((l) => `${missing[l]} texte${missing[l] > 1 ? "s" : ""} en ${LANG_NAME[l]}`)
+                    .join(", ")}
+                  .
+                </span>
+              )}
+            </p>
             <div className="rounded-xl bg-sand px-3.5 py-3 text-[12.5px] text-umber">
               <p className="mb-2">Variables remplacées par les valeurs ci-dessus (cliquer pour copier) :</p>
               <div className="flex flex-wrap gap-1.5">
@@ -362,68 +479,135 @@ export function AdminContract() {
                 ))}
               </div>
             </div>
-            {area("intro", "Introduction", 4)}
-            {area("lodging", "Mentions sur le logement", 2)}
-            {area("rentIncludes", "Ce que comprend le loyer", 3)}
+            {!tr ? (
+              <>
+                {area("intro", "Introduction", 4)}
+                {area("lodging", "Mentions sur le logement", 2)}
+                {area("rentIncludes", "Ce que comprend le loyer", 3)}
 
-            <AdminLabel>Articles, numérotés dans l'ordre</AdminLabel>
-            {form.articles.map((a, i) => (
-              <div key={i} className="flex flex-col gap-2 rounded-xl border border-line-strong bg-sand/60 p-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="shrink-0 text-[12.5px] font-semibold text-clay">{i + 1}.</span>
-                  <input
-                    aria-label={`Titre de l'article ${i + 1}`}
-                    value={a.title}
-                    disabled={!canEdit}
-                    onChange={(e) => setArticle(i, { title: e.target.value })}
-                    className={cn(adminInputClass, "min-w-0 rounded-[10px] py-1.5 text-[14px] font-semibold")}
-                  />
-                  {canEdit && (
-                    <>
-                      <button type="button" className={iconBtn} disabled={i === 0} onClick={() => moveArticle(i, -1)} aria-label="Monter">
-                        <ArrowUp className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        className={iconBtn}
-                        disabled={i === form.articles.length - 1}
-                        onClick={() => moveArticle(i, 1)}
-                        aria-label="Descendre"
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        className={cn(iconBtn, "text-clay")}
-                        disabled={form.articles.length === 1}
-                        onClick={() => change({ ...form, articles: form.articles.filter((_, j) => j !== i) })}
-                        aria-label={`Supprimer l'article ${i + 1}`}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                <textarea
-                  id={fieldId(`article.${i}`)}
-                  aria-label={`Texte de l'article ${i + 1}`}
-                  rows={4}
-                  value={a.text}
-                  disabled={!canEdit}
-                  onFocus={() => document.getElementById(`preview-article-${i}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                  onChange={(e) => setArticle(i, { text: e.target.value })}
-                  className={cn(adminInputClass, "resize-y rounded-[10px] py-2 text-[13.5px] leading-relaxed transition-shadow")}
-                />
-              </div>
-            ))}
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => change({ ...form, articles: [...form.articles, { title: "Nouvel article", text: "" }] })}
-                className={cn(adminSecondaryButtonClass, "self-start")}
-              >
-                <Plus className="size-4" /> Ajouter un article
-              </button>
+                <AdminLabel>Articles, numérotés dans l'ordre</AdminLabel>
+                {form.articles.map((a, i) => (
+                  <div key={i} className="flex flex-col gap-2 rounded-xl border border-line-strong bg-sand/60 p-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="shrink-0 text-[12.5px] font-semibold text-clay">{i + 1}.</span>
+                      <input
+                        aria-label={`Titre de l'article ${i + 1}`}
+                        value={a.title}
+                        disabled={!canEdit}
+                        onChange={(e) => setArticle(i, { title: e.target.value })}
+                        className={cn(adminInputClass, "min-w-0 rounded-[10px] py-1.5 text-[14px] font-semibold")}
+                      />
+                      {canEdit && (
+                        <>
+                          <button
+                            type="button"
+                            className={iconBtn}
+                            disabled={i === 0}
+                            onClick={() => moveArticle(i, -1)}
+                            aria-label="Monter"
+                          >
+                            <ArrowUp className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            className={iconBtn}
+                            disabled={i === form.articles.length - 1}
+                            onClick={() => moveArticle(i, 1)}
+                            aria-label="Descendre"
+                          >
+                            <ArrowDown className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            className={cn(iconBtn, "text-clay")}
+                            disabled={form.articles.length === 1}
+                            onClick={() => changeArticles((list) => list.filter((_, j) => j !== i))}
+                            aria-label={`Supprimer l'article ${i + 1}`}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    <textarea
+                      id={fieldId(`article.${i}`)}
+                      aria-label={`Texte de l'article ${i + 1}`}
+                      rows={4}
+                      value={a.text}
+                      disabled={!canEdit}
+                      onFocus={() =>
+                        document.getElementById(`preview-article-${i}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+                      }
+                      onChange={(e) => setArticle(i, { text: e.target.value })}
+                      className={cn(adminInputClass, "resize-y rounded-[10px] py-2 text-[13.5px] leading-relaxed transition-shadow")}
+                    />
+                  </div>
+                ))}
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => changeArticles((list) => [...list, { title: list === form.articles ? "Nouvel article" : "", text: "" }])}
+                    className={cn(adminSecondaryButtonClass, "self-start")}
+                  >
+                    <Plus className="size-4" /> Ajouter un article
+                  </button>
+                )}
+              </>
+            ) : (
+              (() => {
+                const lang = textLang as TrLang;
+                return (
+                  <>
+                    {trArea(lang, "intro", "Introduction", form.texts.intro, 4)}
+                    {trArea(lang, "lodging", "Mentions sur le logement", form.texts.lodging, 2)}
+                    {trArea(lang, "rentIncludes", "Ce que comprend le loyer", form.texts.rentIncludes, 3)}
+                    {trArea(
+                      lang,
+                      "paymentMethods",
+                      "Moyens de paiement de l'acompte",
+                      form.terms.paymentMethods,
+                      2,
+                      "{{beneficiaire}} est remplacé par l'ordre des chèques.",
+                    )}
+                    {trArea(lang, "securityDepositMethod", "Dépôt de garantie versé…", form.terms.securityDepositMethod, 1)}
+                    <AdminLabel>Articles, dans l'ordre des articles français</AdminLabel>
+                    <p className="-mt-2 text-[12px] text-stone">
+                      Pour ajouter, retirer ou déplacer un article, passez sur l'onglet FR : les traductions suivent.
+                    </p>
+                    {form.articles.map((a, i) => {
+                      const t = form.translations[lang].articles[i] ?? { title: "", text: "" };
+                      const todo = (!t.title.trim() && a.title.trim()) || (!t.text.trim() && a.text.trim());
+                      return (
+                        <div key={i} className="flex flex-col gap-2 rounded-xl border border-line-strong bg-sand/60 p-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className="shrink-0 text-[12.5px] font-semibold text-clay">{i + 1}.</span>
+                            <input
+                              aria-label={`Titre de l'article ${i + 1} en ${LANG_NAME[lang]}`}
+                              value={t.title}
+                              placeholder={a.title}
+                              disabled={!canEdit}
+                              onChange={(e) => setTrArticle(lang, i, { title: e.target.value })}
+                              className={cn(adminInputClass, "min-w-0 rounded-[10px] py-1.5 text-[14px] font-semibold")}
+                            />
+                          </div>
+                          <textarea
+                            aria-label={`Texte de l'article ${i + 1} en ${LANG_NAME[lang]}`}
+                            rows={4}
+                            value={t.text}
+                            placeholder={a.text}
+                            disabled={!canEdit}
+                            onChange={(e) => setTrArticle(lang, i, { text: e.target.value })}
+                            className={cn(adminInputClass, "resize-y rounded-[10px] py-2 text-[13.5px] leading-relaxed transition-shadow")}
+                          />
+                          {todo && (
+                            <p className="text-[12px] text-clay">Pas encore traduit : le contrat reprendra le texte français (en gris).</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                );
+              })()
             )}
           </AdminCard>
         </div>
@@ -432,7 +616,11 @@ export function AdminContract() {
         <div className="xl:sticky xl:top-6">
           <div className="mb-2 flex items-center justify-between gap-3 text-[12.5px] text-stone">
             <span className="font-semibold uppercase tracking-[0.5px] text-umber">Aperçu du contrat vierge</span>
-            <span>Les champs du locataire sont remplis par chaque demande.</span>
+            <span>
+              {textLang === "fr"
+                ? "Les champs du locataire sont remplis par chaque demande."
+                : `Aperçu en français : « Télécharger l'aperçu » donne la version en ${LANG_NAME[textLang]}.`}
+            </span>
           </div>
           <div className="max-h-[calc(100vh-150px)] overflow-y-auto rounded-2xl bg-[#E9E1CF] p-4 xl:p-5">
             <ContractPreview data={preview} />
