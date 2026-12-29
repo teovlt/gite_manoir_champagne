@@ -5,7 +5,7 @@
       "name": {"fr": "Semaine", "en": "Week", "de": "Woche"},
       "duration": {"fr": "Samedi 16h → samedi suivant 10h", "en": "Saturday 4 pm → following Saturday 10 am", "de": "Samstag 16 Uhr → folgender Samstag 10 Uhr"},
       "nights": 7,
-      "prices": {"basse": 780, "moyenne": 880, "haute": 1380, "noel": 1380}
+      "prices": {"basse": 705, "moyenne": 890, "haute": 1399, "noel": 1380}
     },
     {
       "id": "weekend-2",
@@ -19,14 +19,14 @@
       "name": {"fr": "Week-end · 3 nuits", "en": "Weekend · 3 nights", "de": "Wochenende · 3 Nächte"},
       "duration": {"fr": "Vendredi 16h → lundi (pont)", "en": "Friday 4 pm → Monday (bank holiday)", "de": "Freitag 16 Uhr → Montag (Brückentag)"},
       "nights": 3,
-      "prices": {"basse": 580, "moyenne": 730, "haute": null, "noel": 980}
+      "prices": {"basse": 570, "moyenne": 720, "haute": null, "noel": 980}
     },
     {
       "id": "midweek",
       "name": {"fr": "Mid-week · 4 nuits", "en": "Midweek · 4 nights", "de": "Unter der Woche · 4 Nächte"},
       "duration": {"fr": "Lundi 16h → vendredi 10h", "en": "Monday 4 pm → Friday 10 am", "de": "Montag 16 Uhr → Freitag 10 Uhr"},
       "nights": 4,
-      "prices": {"basse": 680, "moyenne": 780, "haute": null, "noel": null}
+      "prices": {"basse": 560, "moyenne": 708, "haute": null, "noel": null}
     }
   ],
   "seasons": [
@@ -60,7 +60,7 @@
     {"id": "taxe", "label": {"fr": "Taxe de séjour", "en": "Tourist tax", "de": "Kurtaxe"}, "unit": {"fr": "/ nuit / adulte", "en": "/ night / adult", "de": "/ Nacht / Erwachsener"}, "price": 1.1},
     {"id": "personne-sup", "label": {"fr": "Personne au-delà de 12", "en": "Each guest beyond 12", "de": "Jede Person ab der 13."}, "unit": {"fr": "/ nuit / pers.", "en": "/ night / person", "de": "/ Nacht / Person"}, "price": 15},
     {"id": "chauffage-semaine", "label": {"fr": "Forfait chauffage (semaine)", "en": "Heating (week)", "de": "Heizpauschale (Woche)"}, "unit": {"fr": "", "en": "", "de": ""}, "price": 85},
-    {"id": "chauffage-weekend", "label": {"fr": "Forfait chauffage (week-end)", "en": "Heating (weekend)", "de": "Heizpauschale (Wochenende)"}, "unit": {"fr": "", "en": "", "de": ""}, "price": 40},
+    {"id": "chauffage-weekend", "label": {"fr": "Forfait chauffage (week-end)", "en": "Heating (weekend)", "de": "Heizpauschale (Wochenende)"}, "unit": {"fr": "", "en": "", "de": ""}, "price": 45},
     {"id": "draps", "label": {"fr": "Location de draps", "en": "Bed linen hire", "de": "Bettwäsche"}, "unit": {"fr": "/ personne", "en": "/ person", "de": "/ Person"}, "price": 10},
     {"id": "serviettes", "label": {"fr": "Location de serviettes", "en": "Towel hire", "de": "Handtücher"}, "unit": {"fr": "/ personne", "en": "/ person", "de": "/ Person"}, "price": 5},
     {"id": "spa", "label": {"fr": "Spa · week-end 2 nuits", "en": "Spa · 2-night weekend", "de": "Whirlpool · Wochenende 2 Nächte"}, "unit": {"fr": "", "en": "", "de": ""}, "price": 130},

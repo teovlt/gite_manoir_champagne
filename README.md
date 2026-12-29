@@ -202,7 +202,7 @@ mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 - SIRET, directeur de publication et hébergeur (Mentions légales)
 - Itinéraires « en voiture » / « en train » (Contact)
 - Photos de la région, du spa, du jardin nord et des propriétaires (Photos & médias)
-- Calendrier des saisons à confirmer, et prix moyenne saison de la semaine (880 €) et du week-end 3 nuits (730 €), estimés (Tarifs)
+- Calendrier des saisons à confirmer, et prix de Noël (Tarifs)
 
 ## Scripts
 
@@ -210,6 +210,7 @@ mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 - `pnpm --dir server test` — tests du contrat et des prix (100 % de couverture exigée sur `contract.js` et `pricing.js`)
 - `pnpm dev:api` — API en développement (rechargement auto, lit `server/.env`)
 - `pnpm build` — build du front
+- `node src/set-prices.js` (dans `server/` ou dans le conteneur) — montre les tarifs du cahier des charges à changer en base ; `--apply` les écrit
 - `pnpm format` — Prettier
 - `pnpm backup:now` / `pnpm backup:restore <fichier.cvbk>` (dans `server/`) — envoyer / restaurer une sauvegarde
 
