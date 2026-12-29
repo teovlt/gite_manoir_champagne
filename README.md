@@ -196,6 +196,10 @@ Ou, avec les outils MongoDB sur un poste :
 mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 ```
 
+## En cours
+
+Nouveau calcul des prix et règles de réservation, d'après le cahier des charges des propriétaires : [docs/tarification-planning.md](docs/tarification-planning.md). Pas encore branché sur le site.
+
 ## Contenus encore à compléter (depuis l'admin)
 
 - Vrais avis Abritel et lien de l'annonce (Avis, Coordonnées & carte)
@@ -207,7 +211,7 @@ mongodump --uri "$MONGODB_URI" --archive=manoir-$(date +%F).gz --gzip
 ## Scripts
 
 - `pnpm dev` — front en développement
-- `pnpm --dir server test` — tests du contrat et des prix (100 % de couverture exigée sur `contract.js` et `pricing.js`)
+- `pnpm --dir server test` — tests du contrat et des prix (100 % de couverture exigée sur `contract.js`, `pricing.js` et le nouveau calcul des séjours)
 - `pnpm dev:api` — API en développement (rechargement auto, lit `server/.env`)
 - `pnpm build` — build du front
 - `pnpm format` — Prettier

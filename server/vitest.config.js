@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // What sets the price and the terms a guest signs must stay at 100 %.
-      include: ["src/contract.js", "src/pricing.js"],
+      include: ["src/contract.js", "src/pricing.js", "src/days.js", "src/stay-price.js", "src/stay-rules.js", "src/promos.js"],
       thresholds: { 100: true },
     },
   },

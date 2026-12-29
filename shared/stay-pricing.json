@@ -1,0 +1,7 @@
+{
+  "rates": { "standard": 240, "low": 190 },
+  "discounts": { "2": 0, "3": 15.8, "4": 26.3, "5": 36, "7": 47 },
+  "summerWeek": 16.7,
+  "longStay": { "from": 13, "percent": 5 },
+  "maxNights": 28
+}
